@@ -119,7 +119,9 @@ button:disabled{opacity:.4}
 .pin{width:14px;height:14px;border-radius:2px;background:#fff;border:3px solid #1b1b1b}
 .pin.first,.pin.last{border-color:#6f9a3f}
 .term{width:9px;height:9px;border-radius:50%;background:#1d4ed8;border:2px solid #fff}
-.stop{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #222;pointer-events:none}
+.stop{width:14px;height:14px;pointer-events:none}
+.stop i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;border:3px solid #222}
+.stop.sh-kotak i{border-radius:2px}.stop.sh-belah i{border-radius:1px;transform:rotate(45deg)}.stop.sh-cincin i{background:transparent;box-shadow:0 0 0 1px #fff}
 .label{font-size:12px;font-weight:600;color:#2b2a25;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
 .bus{width:30px;height:15px;pointer-events:none}
 #layers{position:absolute;left:8px;top:8px;z-index:3;display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fffe}
@@ -141,10 +143,46 @@ button:disabled{opacity:.4}
 #layers2{position:absolute;left:8px;top:56px;z-index:3;display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fffe}
 #layers2 button{min-height:40px;border:0;border-right:1px solid var(--line);border-radius:0;padding:0 9px;background:transparent}
 #layers2 button:last-child{border-right:0}
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:520px), (min-width:900px){
  body{display:grid;grid-template-columns:1fr 46%;grid-template-rows:auto 1fr}
- #top{grid-column:1/3}#dock{height:auto!important;border-top:0;border-left:1px solid var(--line)}#grip{display:none}
+ #top{grid-column:1/3}#dock{height:auto!important;border-top:0;border-left:1px solid var(--line)}#grip,#quick{display:none!important}
 }
+#grip{height:30px}#grip::before{width:60px;height:5px}
+#tabs{touch-action:none}#tabs button{min-width:0}
+#dock{min-height:0}#dock.closed .pane{display:none!important}
+.badge{background:var(--c)}.badge.sh-kotak{border-radius:5px}.badge.sh-belah{background:none;position:relative;z-index:0}.badge.sh-belah::before{content:"";position:absolute;inset:4px;background:var(--c);transform:rotate(45deg);z-index:-1}.badge.sh-cincin{background:#fff;color:var(--ink);border:4px solid var(--c)}
+.wide{width:100%;margin-top:6px}.up small{display:block;font-size:10.5px;color:var(--mute)}
+.band{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 0;border-top:1px solid #e3e1d3}.band select{min-height:38px;padding:2px}.band button{min-height:38px;padding:4px 8px}.band small{flex:1 0 100%;color:var(--mute)}
+.deps{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;max-height:150px;overflow:auto;font-variant-numeric:tabular-nums}.deps span{background:#eeecdf;text-align:center;border-radius:3px;padding:3px}.deps span.x{background:#34332d;color:#fff}
+.grow{flex:1}.chk label{display:flex;align-items:center;gap:4px;min-height:40px}.red,.band small.red{color:var(--red)}
+.range{display:flex;align-items:center;gap:8px;min-height:40px}.range span{width:82px}.range input{flex:1;min-width:0}.range b{width:44px;text-align:right}
+#settings .sub{margin-top:6px}
+#toast{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:#34332d;color:#fff;padding:10px 16px;border-radius:20px;box-shadow:0 2px 10px #0006}
+.chart{width:100%;height:90px}.box+.box,.tiles+.box{margin-top:10px}.sortbar{margin:0 0 8px}
+#grip{position:relative}
+#snaps{position:absolute;right:6px;top:2px;display:flex;gap:4px}
+#snaps button{min-height:0;height:26px;width:34px;padding:0;font-size:14px;line-height:1;background:#ebe9dc}
+#quick{display:none;gap:6px;padding:4px 8px;flex:none;height:46px;overflow-x:auto}
+#quick button{flex:1;min-width:44px;min-height:0;height:38px;padding:0;display:grid;place-items:center}
+#dock.closed #quick{display:flex}
+#tabs button{font-size:11px;gap:1px;padding:5px 2px}
+#dock{transition:height .18s ease}#dock.dragging{transition:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.chips button{min-height:40px;min-width:46px;padding:0 8px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chips .badge{width:24px;height:24px;font-size:12px}
+.rd{--c:#888;padding:4px 0 4px 6px}
+.rr{display:flex;align-items:center;gap:10px;min-height:44px;position:relative}
+.rr .dot{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--c);flex:none;z-index:1;margin-left:2px}
+.rr.big .dot{width:20px;height:20px;margin-left:0;border-width:5px}
+.rr .nm{flex:1;min-width:0;font-weight:600}.rr .nm small{display:block;font-weight:400;color:var(--mute);font-size:11.5px}
+.rr .tr{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:45%}
+.tr .badge{width:22px;height:22px;font-size:11px}
+.seg2{display:flex;align-items:center;gap:10px;min-height:34px;position:relative;color:var(--mute);font-size:12px}
+.seg2 .bar2{width:8px;height:100%;position:absolute;left:8px;top:0;bottom:0;background:var(--c)}
+.seg2 span{margin-left:30px}.seg2 .x{color:#9a5b00;font-weight:600}
+.rr::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:8px;background:var(--c);z-index:0}
+.rr:first-child::before{top:50%}.rr:last-child::before{bottom:50%}
+.rr.px::before{opacity:.35}
+.rd .wn{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
 </style></head><body>
 
 <header id="top">
@@ -202,12 +240,15 @@ button:disabled{opacity:.4}
 </div>
 
 <footer id="dock">
- <div id="grip" aria-label="Geser untuk mengubah ukuran panel"></div>
+ <div id="grip" aria-label="Geser untuk mengubah ukuran panel"><div id="snaps"><button data-f="0" aria-label="Tutup panel">▁</button><button data-f="0.5" aria-label="Bagi dua layar">½</button><button data-f="0.85" aria-label="Panel penuh">▆</button></div></div>
+ <div id="quick"><button data-tool="select" aria-label="Pilih"><i data-i="select"></i></button><button data-tool="rail" aria-label="Rel"><i data-i="rail"></i></button><button data-tool="station" aria-label="Stasiun"><i data-i="station"></i></button><button data-tool="bus" aria-label="Bus"><i data-i="bus"></i></button><button data-tool="halte" aria-label="Halte"><i data-i="halte"></i></button><button data-tool="erase" aria-label="Hapus"><i data-i="trash"></i></button></div>
  <nav id="tabs">
   <button data-tab="alat" class="on"><i data-i="wrench"></i>Alat</button>
   <button data-tab="lini"><i data-i="lines"></i>Lini</button>
+  <button data-tab="rute"><i data-i="route"></i>Rute</button>
   <button data-tab="uang"><i data-i="chart"></i>Keuangan</button>
   <button data-tab="simpan"><i data-i="save"></i>Simpan</button>
+  <button data-tab="atur"><i data-i="gear"></i>Atur</button>
  </nav>
  <section id="tab-alat" class="pane split">
   <div class="toolgrid">
@@ -233,9 +274,12 @@ button:disabled{opacity:.4}
   </div>
  </section>
  <section id="tab-lini" class="pane" hidden><div id="lines"></div></section>
+ <section id="tab-rute" class="pane" hidden><div id="rute"></div></section>
  <section id="tab-uang" class="pane" hidden><div id="finance"></div></section>
+ <section id="tab-atur" class="pane" hidden><div id="settings"></div></section>
  <section id="tab-simpan" class="pane" hidden><div class="tiles"><button id="sv-dl">Unduh simpanan</button><button id="sv-up">Buka file</button><button id="sv-cp">Salin data</button><button id="sv-new" class="danger">Game baru</button></div><input type="file" id="sv-file" accept=".json,application/json" hidden></section>
 </footer>
+<div id="toast" hidden></div>
 <div id="dlg" hidden><div class="dbox"><p id="dtext"></p><input id="dinp"><div class="row2"><button id="dno">Batal</button><button id="dok">OK</button></div></div></div>
 <script>
 // status pemuatan: hanya lapisan di atas peta, peta tidak pernah dihapus
@@ -276,6 +320,8 @@ const ICONS = {
   halte: '<path d="M7 21V3M7 4h11l-2.5 3.5L18 11H7"/>',
   select: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M10 10l3 8 1.6-3.2L18 13.2z"/>',
   trash: '<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+  route: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v3M6 14v3M10 12h10M10 19h7"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   lines: '<circle cx="5" cy="18" r="2.2"/><circle cx="11" cy="8" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.2 16.2L9.8 9.8M12.9 9l4.4 4.3"/>',
   chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
@@ -305,10 +351,14 @@ try { save = Object.assign(save, JSON.parse(localStorage.getItem('transit_v1')))
 save.lines.forEach(l => {   // sesuaikan simpanan versi lama
   delete l.name; delete l.units;
   l.tracks = l.tracks || (l.kind === 'rail' ? 2 : 1); l.level = l.level || 0; l.cars = l.cars || 6;
-  l.sched = l.sched || [l.fleet || 2, l.fleet || 1, 1]; l.pax = l.pax || 0; l.earned = l.earned || 0;
+  l.pax = l.pax || 0; l.earned = l.earned || 0;
 });
 save.stops.forEach(s => { s.cars = s.cars || 6; s.angle = s.angle || 0; s.id = s.id || Math.random().toString(36).slice(2, 8); });
-const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(save, (k, v) => k === 'units' ? undefined : v)); } catch (e) {} };
+save.ledger = save.ledger || []; save.loan = save.loan || 0; save.ach = save.ach || {};
+save.cfg = Object.assign({ fare: { base: 3000, km: 500, fast: 1.35, bus: 0.9 }, sort: 'id', shape: { rail: 'bulat', bus: 'kotak' }, day: 'rata', size: 100, op: 65, detail: 26, color: 'lapisan' }, save.cfg);
+save.stops.forEach(s => { s.type = s.type || 0; s.up = s.up || {}; s.wait = s.wait || {}; s.level = s.level || 0; });
+save.rails.forEach(r => { r.level = r.level || 0; r.a = r.a ?? r.level; r.b = r.b ?? r.level; });
+const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(save, (k, v) => k === 'edges' || k === 'cross' ? undefined : v)); } catch (e) {} };
 
 let tool = 'select', points = [], legs = [], pins = [], pending = null, busy = false, token = 0, cars = 6, speed = 1, picked = null;
 
@@ -345,7 +395,7 @@ const metersPerPixel = () => 78271.5 * Math.cos(map.getCenter().lat * Math.PI/18
 
 // bentuk stasiun: peron persegi panjang searah rel
 function platform(s) {
-  const half = s.cars * CAR_M / 2 + 8, wide = 14;
+  const half = s.cars * CAR_M / 2 + 8, wide = 14 + (s.type || 0) * 7;
   const at = (along, side) => {
     const e = along*Math.sin(s.angle) + side*Math.cos(s.angle), n = along*Math.cos(s.angle) - side*Math.sin(s.angle);
     return [s.pos[0] + e / (111320*Math.cos(s.pos[1]*Math.PI/180)), s.pos[1] + n / 110540];
@@ -362,19 +412,21 @@ function redraw() {
   setData('svc', save.lines.filter(l => l.kind === 'rail' && l.coords.length > 1).map(l => feature(l.coords, { color: svcColor(l) })));
   if (draft().length > 1) f.push(feature(draftC(), { color: '#3b82d6', tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0 }));
   setData('routes', f);
+  setData('ramps', save.rails.flatMap(r => { const out = [], n = r.km; if (r.a !== r.level) out.push([0, Math.min(n, RAMP * Math.abs(r.level - r.a))]); if (r.b !== r.level) out.push([Math.max(0, n - RAMP * Math.abs(r.level - r.b)), n]); return out.map(([a, b]) => feature(slice(r.coords, a, b), {})); }));
   const st = save.stops.filter(s => s.kind === 'rail');
   if (pending && pending.kind === 'rail') st.push(pending);
   setData('platforms', st.map(platform));
 }
 
-const stopMarkers = [];
+const stopMarkers = [], stopLabels = [];
 function drawStops() {
+  stopLabels.length = 0;
   stopMarkers.splice(0).forEach(m => m.remove());
   [...save.stops, ...(pending ? [pending] : [])].forEach(s => {
-    const dot = document.createElement('div'); dot.className = 'stop';
-    if (s === pending) dot.style.borderColor = '#3b82d6';
-    if (editing && editing.stops.includes(s.id)) { dot.style.borderColor = editing.color; dot.style.borderWidth = '5px'; }
-    const label = document.createElement('div'); label.className = 'label'; label.textContent = s.name;
+    const dot = document.createElement('div'), ic = document.createElement('i'); dot.append(ic); dot.className = 'stop sh-' + save.cfg.shape[s.kind];
+    if (s === pending) ic.style.borderColor = '#3b82d6';
+    if (editing && editing.stops.includes(s.id)) { ic.style.borderColor = editing.color; ic.style.borderWidth = '5px'; }
+    const label = document.createElement('div'); label.className = 'label'; label.textContent = s.name; if (s !== pending) stopLabels.push([label, s]);
     stopMarkers.push(new maplibregl.Marker({ element: dot }).setLngLat(s.pos).addTo(map),
       new maplibregl.Marker({ element: label, anchor: 'left', offset: [10, 0] }).setLngLat(s.pos).addTo(map));
   });
@@ -401,7 +453,7 @@ function planCost() {
   if (pending) return pending.kind === 'rail' ? 30e9 + pending.cars * 4e9 : 300e6;
   const d = length(draft());
   if (tool === 'bus') return d * 1.5e9;
-  return d * 40e9 * { '1': 1, '2': 1.7, '4': 3.2 }[$('tracks').value] * { '1': 2.2, '0': 1, '-1': 4 }[$('level').value];
+  return d * 40e9 * { '1': 1, '2': 1.7, '4': 3.2 }[$('tracks').value] * { '1': 2.2, '0': 1, '-1': 4 }[$('level').value] + rampsFor(draftC()).diff * 2e9;
 }
 const HINT = {
   rail: 'Ketuk peta untuk memasang rel. Mulai dari rel lain untuk membuat percabangan.', bus: 'Ketuk peta untuk menggambar lini bus di jalan.',
@@ -455,14 +507,16 @@ function setTool(name) { clearPlan(); if (name !== 'route') editing = null; tool
 
 function confirmPlan() {
   if (busy || !(pending || legs.length)) return;
+  if (!pending && tool === 'rail') { const rm = rampsFor(draftC()); if (rm.error) return refresh(rm.error); }
   const cost = planCost();
   if (cost > save.money) return refresh('Kas tidak cukup.');
   save.money -= cost;
-  if (pending) { if (pending.kind === 'rail') save.rails.some(r => splitAt(r, pending.pos)); save.stops.push(pending); rebuildRoutes(); }
+  if (pending) { if (pending.kind === 'rail') save.rails.some(r => levelAt(r, pending.pos) === pending.level && splitAt(r, pending.pos)); pending.type = 0; pending.up = {}; pending.wait = {}; save.stops.push(pending); rebuildRoutes(); resetUnits(); }
   else {
     const coords = draftC(), n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
     if (tool === 'rail') addRail(coords); else save.lines.push({ id: n, kind: tool, coords, km: length(coords), color: COLORS[(n-1) % COLORS.length],
-      tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0, cars, sched: [2, 1, 1], pax: 0, earned: 0 });
+      tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0, cars, tt: defTT(), skip: [], pax: 0, earned: 0, delay: 0 });
+    resetUnits();
   }
   persist(); clearPlan(); listLines(); refresh('Selesai dibangun.');
 }
@@ -501,163 +555,403 @@ async function tap(pt) {
       return refresh(kind === 'rail' ? 'Stasiun harus di atas rel. Bangun rel dulu.' : 'Halte harus di lini bus. Gambar lini bus dulu.');
     const name = await ask('Nama:', (kind === 'rail' ? 'Stasiun ' : 'Halte ') + (save.stops.length+1));
     if (!name) return;
-    pending = { id: Math.random().toString(36).slice(2, 8), name, kind, pos: on.q, angle: on.angle, cars };
+    const level = kind === 'rail' ? levelAt(save.rails.map(r => [nearest(on.q, r.coords).d, r]).sort((a, b) => a[0] - b[0])[0][1], on.q) : 0;
+    pending = { id: Math.random().toString(36).slice(2, 8), name, kind, pos: on.q, angle: on.angle, cars, level, type: 0, up: {}, wait: {} };
     drawStops(); redraw(); return refresh();
   }
   const h = hit(pt);
   if (!h) return refresh('Tidak ada apa-apa di situ.');
-  if (tool === 'select') { picked = h; showDetail(); if (h.line) { focusLine = h.line.id; document.querySelector('[data-tab=lini]').click(); } return refresh(); }
+  if (tool === 'select') { picked = h; showDetail(); if (h.stop) setDock(Math.max($('dock').offsetHeight, innerHeight * 0.5)); if (h.line) { focusLine = h.line.id; document.querySelector('[data-tab=lini]').click(); } return refresh(); }
   const what = h.stop ? h.stop.name : h.rail ? `Rel ${h.rail.id}` : `Lini ${h.line.id}`;
   if (!(await yes(`Bongkar ${what}?`))) return;
   if (h.stop) save.stops.splice(save.stops.indexOf(h.stop), 1);
   else if (h.rail) save.rails.splice(save.rails.indexOf(h.rail), 1);
   else { removeUnits(h.line); save.lines.splice(save.lines.indexOf(h.line), 1); }
-  rebuildRoutes(); persist(); drawStops(); redraw(); listLines(); refresh(`${what} dibongkar.`);
+  rebuildRoutes(); resetUnits(); persist(); drawStops(); redraw(); listLines(); refresh(`${what} dibongkar.`);
 }
 function showDetail() {
   const { stop, line, rail } = picked, d = $('detail');
   if (stop) {
-    const rs = save.lines.filter(l => stopsOf(l).includes(stop)), isRail = stop.kind === 'rail';
-    d.innerHTML = `<b>${stop.name}</b><br>${isRail ? 'Stasiun, peron ' + stop.cars + ' gerbong' : 'Halte'} • naik hari ini ${Math.round(stop.boarded || 0)}<br>Lini: ${rs.map(l => l.id).join(', ') || 'belum ada'}`
+    const rs = save.lines.filter(l => stopsOf(l).includes(stop)), isRail = stop.kind === 'rail', T = STYPE[stop.kind], nx = T[stop.type + 1];
+    d.innerHTML = `<b>${stop.name}</b><br>${isRail ? 'Stasiun' : 'Halte'} ${T[stop.type][0]}${isRail ? ', peron ' + stop.cars + ' gerbong' : ''}<br>Lini: ${rs.map(l => l.id).join(', ') || 'belum ada'}<p data-wait="${stop.id}">${waitText(stop)}</p>`
+      + (nx ? `<button class="wide" id="typeup">Naikkan ke ${nx[0]} (${rp(nx[3])})</button>` : '')
+      + Object.entries(UPS).map(([k, v]) => `<button class="wide up" data-up="${k}" ${stop.up[k] ? 'disabled' : ''}>${stop.up[k] ? '✓ ' : ''}${v[0]}<small>${v[1]}${stop.up[k] ? '' : ' • ' + rp(upCost(stop, v[2]))}</small></button>`).join('')
       + (isRail ? `<div class="row2"><button id="plm">Peron −</button><button id="plp">Peron + (${rp(2e9)})</button></div>` : '');
+    const buy = (c, fn) => { if (save.money < c) return refresh('Kas tidak cukup.'); save.money -= c; fn(); persist(); redraw(); hud(); showDetail(); };
+    if (nx) $('typeup').onclick = () => buy(nx[3], () => stop.type++);
+    d.querySelectorAll('[data-up]').forEach(b => b.onclick = () => buy(upCost(stop, UPS[b.dataset.up][2]), () => stop.up[b.dataset.up] = true));
     if (isRail) {
       $('plm').onclick = () => { stop.cars = Math.max(2, stop.cars - 1); persist(); redraw(); showDetail(); };
-      $('plp').onclick = () => { if (save.money < 2e9 || stop.cars >= 14) return; save.money -= 2e9; stop.cars++; persist(); redraw(); showDetail(); };
+      $('plp').onclick = () => { if (stop.cars < 14) buy(2e9, () => stop.cars++); };
     }
   } else d.textContent = rail ? `Rel ${rail.id} • ${rail.tracks} jalur • ${rail.level > 0 ? 'layang' : rail.level < 0 ? 'bawah tanah' : 'darat'} • ${rail.km.toFixed(1)} km`
     : `Lini ${line.id} • ${line.kind === 'rail' ? `kereta ${line.cars} gerbong, ${line.tracks >= 4 ? 'dwiganda' : line.tracks >= 2 ? 'jalur ganda' : 'jalur tunggal'}` : 'bus'} • ${line.km.toFixed(1)} km`;
 }
 
-const stopsOf = l => l.kind === 'rail' ? l.stops.map(id => save.stops.find(s => s.id === id)).filter(Boolean) : save.stops.filter(s => s.kind === l.kind && nearest(s.pos, l.coords).d < 0.3).sort((a, b) => nearest(a.pos, l.coords).at - nearest(b.pos, l.coords).at);
-const servedOf = l => stopsOf(l).filter(s => !(l.skip || []).includes(s.id));
-const period = () => { const h = Math.floor(save.minute/60) % 24; return (h >= 6 && h < 9) || (h >= 16 && h < 19) ? 0 : (h >= 22 || h < 5) ? 2 : 1; };
-const demandAt = p => CITIES.reduce((m, c) => Math.max(m, (['Jakarta','Surabaya','Bandung','Bekasi','Tangerang'].includes(c[0]) ? 1 : 0.5) * Math.exp(-km(p, [c[1], c[2]])/15)), 0.08);
-// jalur tunggal membatasi jumlah kereta
-const fleetNow = l => Math.min(l.sched[period()], l.kind === 'rail' && l.tracks === 1 ? 2 : 30);
+// ===== jadwal, penumpang, antrean =====
+const units = new Map(), queued = new Map();
+const STYPE = { rail: [['Kecil',600,1,0],['Sedang',1500,1.2,15e9],['Besar',3500,1.5,40e9],['Hub',8000,1.9,100e9]], bus: [['Tiang',80,1,0],['Shelter',250,1.15,1.5e9],['Terminal',1200,1.4,12e9]] };
+const UPS = { atap: ['Atap peron','penumpang lebih sabar',3e9], pintu: ['Pintu peron','berhenti lebih singkat',5e9], parkir: ['Parkir P&R','peminat +20%',8e9], ruko: ['Kios usaha','+Rp 2 rb per penumpang naik',10e9] };
+const upCost = (s, c) => s.kind === 'bus' ? c / 10 : c;
+const defTT = () => ({ wd: [{f:5,t:6,h:20},{f:6,t:9,h:8},{f:9,t:16,h:15},{f:16,t:19,h:8},{f:19,t:23,h:20}], we: [{f:6,t:22,h:15}] });
+const isWeekend = m => { const d = Math.floor(m / 1440) % 7; return d === 2 || d === 3; };   // 1 Jan 2026 = Kamis
+const hhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m) % 60).padStart(2, '0');
+function prep(l) {
+  l.tt = l.tt || defTT(); l.skip = l.skip || []; l.cars = l.cars || 6; l.pax = l.pax || 0; l.earned = l.earned || 0; l.delay = l.delay || 0;
+}
+const PALETTE = ['#d1203f','#1d77d3','#f2a900','#168a46','#8a3fb0','#e8641b','#00a3a3','#7a4b2a','#e0559f','#4b5563'];
+const lname = l => l.name || 'Lini ' + l.id;
+const stopById = id => save.stops.find(s => s.id === id);
+const stopsOf = l => l.kind === 'rail' ? l.stops.map(stopById).filter(Boolean) : save.stops.filter(s => s.kind === 'bus' && nearest(s.pos, l.coords).d < 0.3).sort((a, b) => nearest(a.pos, l.coords).at - nearest(b.pos, l.coords).at);
+const servedOf = l => stopsOf(l).filter(s => !l.skip.includes(s.id));
+const expOf = l => { const s = servedOf(l); if (l.exp) return s.filter(x => l.exp.includes(x.id)); return s.length ? [...new Set([s[0], s[s.length - 1]])] : []; };
+const posOn = (l, s) => l.kind === 'rail' ? (l.at && l.at[s.id]) || 0 : nearest(s.pos, l.coords).at;
+const speedOf = (l, fast) => l.kind === 'bus' ? 25 : fast ? 90 : 60;
+const tripKm = l => l.loop ? l.km : 2 * l.km;
+function tripStops(l, fast) {
+  const out = (fast ? expOf(l) : servedOf(l)).map(s => ({ s, d: posOn(l, s), u: posOn(l, s) })).sort((a, b) => a.d - b.d);
+  if (l.loop) { if (out.length && out[0].d < 0.01) out.push({ s: out[0].s, d: l.km, u: l.km }); return out; }
+  return out.concat(out.slice(0, -1).reverse().map(p => ({ s: p.s, d: p.d, u: 2 * l.km - p.d })));
+}
+const tripMinutes = (l, fast) => tripKm(l) / speedOf(l, fast) * 60 + tripStops(l, fast).length * 0.6;
+function departures(l, type) {
+  const out = [];
+  l.tt[type].forEach(b => { if (b.h > 0) for (let t = b.f * 60; t < b.t * 60; t += b.h) out.push({ t, fast: !!b.x }); });
+  return out.sort((a, b) => a.t - b.t);
+}
+const runnable = l => l.coords.length > 1 && l.km > 0.05 && servedOf(l).length > 1;
+function newUnit(l, fast, u) { const x = { u, fast, dwell: 0, load: {}, wait: 0, ghost: 0, next: 0, hold: null }; const ts = tripStops(l, fast); while (x.next < ts.length && ts[x.next].u < u - 1e-6) x.next++; return x; }
+function fill(l) {   // isi lintas sesuai jadwal saat game dibuka atau jalur berubah
+  const list = [], now = save.minute;
+  if (runnable(l)) for (const off of [-1440, 0]) {
+    const day = Math.floor(now / 1440) * 1440 + off; if (day < 0) continue;
+    departures(l, isWeekend(day) ? 'we' : 'wd').forEach(d => {
+      const el = now - (day + d.t), u = el / 60 * speedOf(l, d.fast) * 0.9;
+      if (el > 0 && u < tripKm(l) - 0.1 && list.length < 40) list.push(newUnit(l, d.fast, u));
+    });
+  }
+  units.set(l.id, list); queued.set(l.id, []);
+}
+function dispatch(from, to) {
+  save.lines.forEach(l => {
+    if (!units.has(l.id) || !runnable(l)) return;
+    const q = queued.get(l.id);
+    const day = Math.floor(to / 1440) * 1440;
+    departures(l, isWeekend(to) ? 'we' : 'wd').forEach(d => { if (day + d.t > from && day + d.t <= to && q.length < 6) q.push(d.fast); });
+  });
+}
+function removeUnits(l) { (units.get(l.id) || []).forEach(x => x.m && x.m.remove()); units.delete(l.id); queued.delete(l.id); }
+function resetUnits() { [...units.keys()].forEach(id => removeUnits({ id })); }
 
+// --- jaringan: penumpang boleh pindah lini di stasiun yang sama ---
+let netSigV = '', net = { next: {}, dest: {} };
+function buildNet() {
+  const ls = save.lines.filter(runnable), sig = ls.map(l => l.id + ':' + servedOf(l).map(s => s.id).join(',')).join('|');
+  if (sig === netSigV) return net; netSigV = sig;
+  const at = new Map();   // stasiun -> lini yang singgah
+  ls.forEach(l => servedOf(l).forEach(s => { if (!at.has(s.id)) at.set(s.id, []); at.get(s.id).push(l); }));
+  const next = {}, dest = {};
+  at.forEach((_, o) => {
+    // BFS per lini: jumlah lini paling sedikit
+    const seen = new Map([[o, { hops: 0, line: null, exit: null }]]), q = [o];
+    while (q.length) {
+      const a = q.shift(), ra = seen.get(a);
+      for (const l of at.get(a)) for (const b of servedOf(l)) {
+        if (seen.has(b.id)) continue;
+        const first = ra.hops === 0 ? { line: l.id, exit: null } : { line: ra.line, exit: ra.exit };
+        seen.set(b.id, { hops: ra.hops + 1, line: first.line, exit: first.exit, via: a }); q.push(b.id);
+      }
+    }
+    // stasiun turun pertama: titik pindah ke lini berikutnya
+    next[o] = {}; dest[o] = new Map();
+    seen.forEach((r, D) => {
+      if (D === o) return;
+      let cur = D, path = [D]; while (seen.get(cur).via && seen.get(cur).via !== o) { cur = seen.get(cur).via; path.unshift(cur); }
+      const l1 = seen.get(path[0]).line, ln = save.lines.find(x => x.id === l1);
+      // turun di stasiun terjauh di lini pertama yang masih berurutan sampai tujuan/pindah
+      const hop = path.find(id => { const r2 = seen.get(id); return r2.hops !== 1 || id === D; }) ;
+      const exit = path.length === 1 ? D : path[0];
+      next[o][D] = { line: l1, exit };
+      dest[o].set(D, demandAt(stopById(D).pos) / Math.pow(seen.get(D).hops, 1.2));
+    });
+  });
+  return net = { next, dest };
+}
+const waiting = s => Object.values(s.wait || {}).reduce((a, b) => a + b, 0);
+const fareOf = (l, dist, fast) => { const f = save.cfg.fare; return (f.base + dist * f.km) * (l.kind === 'bus' ? f.bus : fast ? f.fast : 1); };
+const fareDemand = () => { const f = save.cfg.fare; return Math.min(1.6, Math.max(0.25, Math.pow(4000 / (f.base + 10 * f.km), 0.6))); };
+function spawnPax(min) {
+  const N = buildNet();
+  const f = hourF(Math.floor(save.minute / 60) % 24) * (isWeekend(save.minute) ? 0.7 : 1) * fareDemand();
+  save.stops.forEach(s => {
+    s.wait = s.wait || {};
+    const keep = Math.pow(s.up.atap ? 0.992 : 0.98, min);
+    Object.keys(s.wait).forEach(k => { s.wait[k] *= keep; if (!N.dest[s.id]?.has(k)) delete s.wait[k]; });
+    const r = N.dest[s.id]; if (!r) return;
+    const T = STYPE[s.kind][s.type], rate = demandAt(s.pos) * (s.kind === 'rail' ? 16 : 3) * T[2] * (s.up.parkir ? 1.2 : 1) * f;
+    const add = Math.max(0, Math.min(rate * min, T[1] - waiting(s))), sum = [...r.values()].reduce((a, b) => a + b, 0);
+    r.forEach((w, k) => s.wait[k] = (s.wait[k] || 0) + add * w / sum);
+  });
+}
+const hourF = h => (h >= 6 && h < 9) || (h >= 16 && h < 19) ? 1.8 : h >= 22 || h < 5 ? 0.12 : 0.9;
+const capOf = l => l.kind === 'bus' ? 60 : Math.max(1, Math.min(l.cars, ...servedOf(l).map(s => s.cars))) * 150;
+const loadSum = x => Object.values(x.load).reduce((a, m) => a + Object.values(m).reduce((p, q) => p + q, 0), 0);
+function serve(l, x, ts) {
+  const here = ts[x.next], s = here.s, d = save.today, N = buildNet();
+  let off = 0;
+  const unload = x.load[s.id]; delete x.load[s.id];
+  if (unload) Object.entries(unload).forEach(([D, n]) => { off += n; if (D !== s.id) s.wait[D] = (s.wait[D] || 0) + n; });   // pindah lini
+  const way = ts[x.next + 1] && (l.loop || ts[x.next + 1].u <= l.km + 1e-6), ahead = [];
+  for (let i = x.next + 1; i < ts.length && (l.loop || (ts[i].u <= l.km + 1e-6) === way); i++) ahead.push(ts[i]);
+  const room = capOf(l) - loadSum(x);
+  const picks = [];
+  Object.entries(s.wait).forEach(([D, n]) => { const nx = N.next[s.id]?.[D]; if (n > 0 && nx && nx.line === l.id) { const p = ahead.find(a => a.s.id === nx.exit); if (p) picks.push([D, n, p]); } });
+  const want = picks.reduce((a, p) => a + p[1], 0), part = want > 0 ? Math.min(1, room / want) : 0; let on = 0;
+  picks.forEach(([D, n, p]) => {
+    n *= part; if (n <= 0) return;
+    s.wait[D] -= n; (x.load[p.s.id] = x.load[p.s.id] || {})[D] = (x.load[p.s.id][D] || 0) + n; on += n;
+    const fare = n * fareOf(l, Math.abs(p.d - here.d), x.fast);
+    l.earned += fare; save.money += fare; d.income += fare;
+  });
+  if (s.up.ruko) { save.money += on * 2000; d.income += on * 2000; }
+  s.boarded = (s.boarded || 0) + on; l.pax += on; d.pax += on; save.total = (save.total || 0) + on;
+  x.dwell = (s.up.pintu ? 0.25 : 0.5) + (on + off) / 1500;
+}
+
+// --- antrean & konflik di rel ---
+let crossings = [];
+function edgeAt(l, d) {
+  let a = 0, b = l.edges.length - 1;
+  while (a < b) { const m = (a + b) >> 1; l.edges[m].d1 < d ? a = m + 1 : b = m; }
+  return l.edges[a];
+}
+function keysOf(l, x, a, b, fwd) {
+  const out = [];
+  if (l.kind !== 'rail' || !l.edges?.length) return out;
+  a = Math.max(0, a); b = Math.min(l.km, b);
+  for (let d = a; d <= b + 1e-9; d += 0.025) {
+    const e = edgeAt(l, d), flip = e.a > e.b, off = flip ? e.d1 - d : d - e.d0;
+    const pass = e.tracks >= 2 || Object.values(l.at).some(p => Math.abs(p - d) < 0.15);
+    out.push((flip ? e.b + '~' + e.a : e.a + '~' + e.b) + ':' + Math.floor(off / 0.05) + (pass ? (fwd !== flip ? '+' : '-') : '') + (e.tracks >= 4 && x.fast ? 'c' : ''));
+  }
+  (l.cross || []).forEach(c => { if (c.d >= a - 0.02 && c.d <= b + 0.02) out.push('X' + c.id); });
+  return out;
+}
+const place = (l, u) => { const fwd = l.loop || u <= l.km; return { fwd, at: fwd ? u : 2 * l.km - u }; };
+const trainKm = l => l.cars * CAR_M / 1000;
+function bodyKeys(l, x) { const p = place(l, x.u), n = trainKm(l); return p.fwd ? keysOf(l, x, p.at - n, p.at, true) : keysOf(l, x, p.at, p.at + n, false); }
+// ruas jalur tunggal di depan, sampai stasiun berikutnya (tempat berpapasan)
+function singleAhead(l, x) {
+  const p = place(l, x.u), probe = p.at + (p.fwd ? 0.12 : -0.12);
+  if (probe < 0 || probe > l.km || edgeAt(l, probe).tracks >= 2) return null;
+  const marks = [0, l.km, ...Object.values(l.at)].sort((a, b) => a - b);
+  const lo = [...marks].reverse().find(m => m <= probe) ?? 0, hi = marks.find(m => m > probe) ?? l.km;
+  const set = new Map();
+  l.edges.forEach(e => { if (e.tracks < 2 && e.d1 > lo + 0.02 && e.d0 < hi - 0.02) { const flip = e.a > e.b; set.set(flip ? e.b + '~' + e.a : e.a + '~' + e.b, p.fwd !== flip); } });
+  return { set, lo, hi, fwd: p.fwd };
+}
+function step(dt) {
+  const t0 = save.minute; save.minute += dt;
+  const upk = (save.rails.reduce((a, r) => a + r.km * r.tracks * (r.level ? 2.5 : 1), 0) * 1.5e6 + save.stops.reduce((a, s) => a + [2e6, 6e6, 15e6, 40e6][s.type] * (s.kind === 'bus' ? 0.2 : 1), 0)) / 1440 * dt;
+  save.money -= upk; save.today.cost += upk; save.today.upkeep = (save.today.upkeep || 0) + upk;
+  if (Math.floor(save.minute / 1440) !== Math.floor(t0 / 1440)) {
+    save.ledger.push({ day: Math.floor(t0 / 1440), income: save.today.income, cost: save.today.cost, pax: save.today.pax }); if (save.ledger.length > 120) save.ledger.shift();
+    if (save.loan > 0) { const i = save.loan * 0.002; save.money -= i; save.loan += 0; save.today.cost += 0; save.interest = (save.interest || 0) + i; }
+    save.today = { pax: 0, income: 0, cost: 0, upkeep: 0 }; save.stops.forEach(s => s.boarded = 0); save.lines.forEach(l => l.delay = 0); }
+  save.lines.forEach(l => { if (!units.has(l.id)) fill(l); });
+  dispatch(t0, save.minute); spawnPax(dt);
+  const occ = new Map(), holds = new Set();
+  save.lines.forEach(l => units.get(l.id).forEach(x => { bodyKeys(l, x).forEach(k => occ.set(k, x)); if (x.hold) holds.add(x); }));
+  save.lines.forEach(l => {
+    const list = units.get(l.id), q = queued.get(l.id);
+    if (q.length && list.length < 40) {   // berangkat hanya kalau terminal kosong
+      const x = newUnit(l, q[0], 0), k = keysOf(l, x, 0, 0.12, true);
+      if (!k.some(v => occ.has(v))) { q.shift(); list.push(x); k.forEach(v => occ.set(v, x)); }
+    }
+    for (let i = list.length - 1; i >= 0; i--) {
+      const x = list[i], ts = tripStops(l, x.fast);
+      if (x.dwell > 0) { x.dwell -= dt; continue; }
+      let go = speedOf(l, x.fast) / 60 * dt, arrive = false;
+      if (ts[x.next] && ts[x.next].u <= x.u + go) { go = Math.max(0, ts[x.next].u - x.u); arrive = true; }
+      const p = place(l, x.u), sg = p.fwd ? 1 : -1;
+      let blocked = false, sec = null;
+      if (l.kind === 'rail') {
+        if (x.hold && (x.hold.fwd !== p.fwd || (p.fwd ? p.at - trainKm(l) > x.hold.hi : p.at + trainKm(l) < x.hold.lo))) x.hold = null;
+        if (x.ghost > 0) x.ghost -= go;
+        else {
+          const a = p.at + sg * 0.03, b = p.at + sg * (0.12 + go);
+          blocked = keysOf(l, x, Math.min(a, b), Math.max(a, b), p.fwd).some(k => occ.has(k) && occ.get(k) !== x);
+          if (!blocked && !x.hold) {
+            sec = singleAhead(l, x);
+            if (sec) blocked = [...holds].some(o => o !== x && o.hold && [...sec.set].some(([e, dir]) => o.hold.set.has(e) && o.hold.set.get(e) !== dir));
+          }
+        }
+      }
+      if (blocked) { x.wait += dt; l.delay += dt; if (x.wait > 15) { x.ghost = 0.5; x.wait = 0; } continue; }   // pengaman agar tidak macet selamanya
+      x.wait = 0; if (sec) { x.hold = sec; holds.add(x); }
+      x.u += go;
+      const cost = go * (l.kind === 'bus' ? 9000 : 9000 * l.cars * (x.fast ? 1.3 : 1));
+      save.money -= cost; l.earned -= cost; save.today.cost += cost;
+      bodyKeys(l, x).forEach(k => occ.set(k, x));
+      if (arrive) { serve(l, x, ts); x.next++; }
+      if (x.u >= tripKm(l) - 1e-6) { x.m && x.m.remove(); list.splice(i, 1); }
+    }
+  });
+}
+
+// --- gambar kendaraan ---
+const busSvg = c => `<svg viewBox="0 0 60 30" width="30" height="15"><rect x="6" y="0" width="9" height="30" rx="2" fill="#111"/><rect x="43" y="0" width="9" height="30" rx="2" fill="#111"/><rect x="1" y="3" width="58" height="24" rx="6" fill="${c}" stroke="#fff" stroke-width="2"/><rect x="48" y="6" width="7" height="18" rx="2" fill="#bfe6ff"/><rect x="17" y="9" width="20" height="12" rx="2" fill="#e5e7eb"/><path d="M5 6H45M5 24H45" stroke="#fff" stroke-width="2"/></svg>`;
+function drawVehicles() {
+  const cars = [];
+  save.lines.forEach(l => (units.get(l.id) || []).forEach((x, i) => {
+    const p = place(l, x.u);
+    if (follow === l.id && i === 0) followPt = pointAt(l.coords, p.at);
+    if (l.kind === 'rail') {
+      const car = Math.max(CAR_M, metersPerPixel() * 7) / 1000;
+      for (let c = 0; c < l.cars; c++) {
+        const head = p.at + (p.fwd ? -1 : 1) * c * car, tail = head + (p.fwd ? -1 : 1) * car * 0.85;
+        if (Math.max(head, tail) < 0 || Math.min(head, tail) > l.km) continue;
+        const sl = slice(l.coords, Math.max(0, Math.min(head, tail)), Math.min(l.km, Math.max(head, tail)));
+        cars.push(feature(l.tracks >= 2 ? shift(sl, (p.fwd ? -1 : 1) * metersPerPixel() * 3) : sl, { color: x.fast && c === 0 ? '#111' : l.color, edge: x.wait > 0 ? '#e00000' : x.fast ? '#fff' : '#222' }));
+      }
+    } else {
+      if (!x.m) { const el = document.createElement('div'); el.className = 'bus'; el.innerHTML = busSvg(l.color); x.m = new maplibregl.Marker({ element: el, rotationAlignment: 'map' }).setLngLat(l.coords[0]).addTo(map); }
+      const a = pointAt(l.coords, p.at), b = pointAt(l.coords, p.at + (p.fwd ? 0.02 : -0.02));
+      x.m.setLngLat(a); if (km(a, b) > 0.001) x.m.setRotation(heading(a, b) * 180 / Math.PI - 90);
+    }
+  }));
+  setData('trains', cars);
+}
+
+let last = performance.now(), ui = 0, skip = 0, owed = 0;
+function tick(now) {
+  owed += Math.min(0.1, (now - last) / 1000) * speed; last = now;
+  if (++skip % 3 === 0) {
+    while (owed > 0) { const dt = Math.min(0.1, owed); step(dt); owed -= dt; if (owed < 1e-6) owed = 0; }
+    followPt = null; drawVehicles(); if (followPt) map.jumpTo({ center: followPt });
+  }
+  if (now - ui > 1000) {
+    ui = now; persist(); hud(); updateLive(); checkAch();
+  }
+  requestAnimationFrame(tick);
+}
+let finAt = 0;
+function hud() {
+  if (!$('tab-uang').hidden && performance.now() - finAt > 5000 && !document.activeElement?.closest('#finance')) { finAt = performance.now(); finance(); }
+  const m = Math.floor(save.minute), dt = new Date(2026, 0, 1 + Math.floor(m / 1440)), t = save.today, tot = t.income + t.cost, pr = (t.income - t.cost) / Math.max(t.cost, 1) * 100;
+  $('money').textContent = rp(save.money);
+  $('clock').innerHTML = `<b>${hhmm(m)}</b><span>${dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
+  $('bar').classList.toggle('idle', !tot); $('bar-g').style.width = tot ? (t.income / tot * 100) + '%' : '50%';
+  $('pct').textContent = pr.toFixed(1).replace('.', ',') + '%'; $('pct').className = !tot ? '' : pr < 0 ? 'neg' : 'pos';
+}
+const num = v => Math.round(v).toLocaleString('id-ID');
+function liveText(l) {
+  const u = units.get(l.id) || [], w = u.filter(x => x.wait > 0).length;
+  return `Di lintas ${u.length} armada${w ? ` • <b class="red">${w} antre</b>` : ''} • tunda hari ini ${num(l.delay)} mnt<br>Menunggu ${num(servedOf(l).reduce((a, s) => a + waiting(s), 0))} • terangkut ${num(l.pax)} • hasil ${rp(l.earned)}`;
+}
+function updateLive() {   // perbarui angka tanpa menggambar ulang pilihan yang sedang dibuka
+  document.querySelectorAll('[data-live]').forEach(e => { const l = save.lines.find(x => x.id === +e.dataset.live); if (l) e.innerHTML = liveText(l); });
+  document.querySelectorAll('[data-wait]').forEach(e => { const s = stopById(e.dataset.wait); if (s) e.innerHTML = waitText(s); });
+  document.querySelectorAll('[data-wn]').forEach(e => { const s = stopById(e.dataset.wn); if (s) e.textContent = num(waiting(s)); });
+  stopLabels.forEach(([el, s]) => { const w = waiting(s); el.textContent = s.name + (w >= 1 ? ' · ' + num(w) : ''); });
+  
+}
+function waitText(s) {
+  const top = Object.entries(s.wait || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${stopById(k)?.name} ${num(v)}`).join(', ');
+  return `Menunggu <b>${num(waiting(s))}</b> / ${num(STYPE[s.kind][s.type][1])} • naik hari ini ${num(s.boarded || 0)}` + (top ? `<br>Tujuan: ${top}` : '');
+}
+const ACH = [['trips', 'Penumpang total', [1e3, 1e5, 1e6, 1e7]], ['lines', 'Jumlah lini', [1, 5, 10, 20]], ['stops', 'Jumlah stasiun & halte', [2, 10, 30, 80]], ['km', 'Rel terbangun (km)', [5, 50, 200, 800]]];
+function achVals() { return { trips: save.total || 0, lines: save.lines.length, stops: save.stops.length, km: save.rails.reduce((a, r) => a + r.km, 0) }; }
+let toastT;
+function checkAch() {
+  const v = achVals();
+  ACH.forEach(([k, t, steps]) => steps.forEach(n => { const id = k + n; if (v[k] >= n && !save.ach[id]) { save.ach[id] = save.minute; $('toast').textContent = `🏆 ${t}: ${num(n)}`; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 4000); } }));
+}
+function chart() {
+  const days = [...save.ledger.slice(-30), { day: 'kini', income: save.today.income, cost: save.today.cost }];
+  const mx = Math.max(1, ...days.map(d => Math.max(d.income, d.cost))), w = 300 / days.length;
+  return `<svg viewBox="0 0 300 90" class="chart" role="img" aria-label="Pendapatan dan biaya harian">${days.map((d, i) => `<rect x="${i * w + 1}" y="${88 - d.income / mx * 84}" width="${w / 2 - 1}" height="${d.income / mx * 84}" fill="#3fae49"/><rect x="${i * w + w / 2}" y="${88 - d.cost / mx * 84}" width="${w / 2 - 1}" height="${d.cost / mx * 84}" fill="#e03a3a"/>`).join('')}<path d="M0 88.5H300" stroke="#999"/></svg><div class="meta">Hijau tiket, merah biaya • ${days.length} hari • tertinggi ${rp(mx)}</div>`;
+}
+function finance() {
+  const d = save.today, profit = d.income - d.cost, f = save.cfg.fare;
+  const step = (k, t, v, u) => `<div class="srow"><span>${t}</span><span class="step"><button data-f="${k}" data-d="-1">−</button><b>${v}</b><button data-f="${k}" data-d="1">+</button></span></div>`;
+  const v = achVals();
+  $('finance').innerHTML = '<div class="tiles">' + [['Kas', rp(save.money)], ['Hari', isWeekend(save.minute) ? 'Akhir pekan' : 'Hari kerja'], ['Penumpang hari ini', num(d.pax)], ['Laba hari ini', rp(profit), profit < 0 ? 'neg' : profit > 0 ? 'pos' : ''], ['Tiket & kios', rp(d.income)], ['Biaya (jalan+rawat)', rp(d.cost)], ['Perawatan', rp(d.upkeep || 0)], ['Utang', rp(save.loan)]]
+    .map(([a, b, c]) => `<div class="tile ${c || ''}"><small>${a}</small><b>${b}</b></div>`).join('') + '</div>'
+    + '<div class="box">' + chart() + '</div>'
+    + `<div class="box"><b>Tarif</b>${step('base', 'Tarif dasar', rp(f.base))}${step('km', 'Per km', rp(f.km))}${step('fast', 'Pengali kereta cepat', '×' + f.fast.toFixed(2))}${step('bus', 'Pengali bus', '×' + f.bus.toFixed(2))}<p class="meta">Tarif mahal mengurangi peminat (sekarang ${Math.round(fareDemand() * 100)}% dari normal).</p></div>`
+    + `<div class="box"><b>Pinjaman</b><p class="meta">Bunga 0,2% per hari dari sisa utang.</p><div class="row2"><button id="loan+">Pinjam Rp 100 M</button><button id="loan-">Bayar Rp 100 M</button></div></div>`
+    + `<div class="box"><b>Pencapaian</b>${ACH.map(([k, t, steps]) => `<div class="srow"><span>${t}</span><span>${steps.map(n => v[k] >= n ? '🏆' : '○').join(' ')} <small>${num(v[k])} / ${num(steps.find(n => v[k] < n) || steps[3])}</small></span></div>`).join('')}</div>`;
+  $('finance').querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+    const k = b.dataset.f, dd = +b.dataset.d, st = { base: 500, km: 100, fast: 0.05, bus: 0.05 }[k];
+    f[k] = Math.max(k === 'base' || k === 'km' ? 0 : 0.5, Math.round((f[k] + dd * st) * 100) / 100); persist(); finance();
+  });
+  $('loan+').onclick = () => { save.loan += 1e11; save.money += 1e11; persist(); finance(); };
+  $('loan-').onclick = () => { const p = Math.min(1e11, save.loan, save.money); save.loan -= p; save.money -= p; persist(); finance(); };
+}
+// --- daftar lini & jadwal ---
+let dayTab = 'wd', showTable = false;
+const shapeOf = kind => save.cfg.shape[kind];
 function listLines() {
   const box = $('lines');
   box.innerHTML = '<button class="newline" id="newline">＋ Lini baru</button>' + (save.lines.length ? '' : '<p class="empty">Belum ada lini. Bangun rel dan stasiun, lalu buat lini baru.</p>');
   $('newline').onclick = newRoute;
-  save.lines.forEach(l => {
-    const rail = l.kind === 'rail', all = stopsOf(l), stops = servedOf(l), row = document.createElement('div'); row.className = 'lcard'; if (l.id === focusLine) row.classList.add('sel');
-    const short = rail && stops.some(s => s.cars < l.cars);
-    const warns = [];
-    if (stops.length < 2) warns.push('Butuh minimal 2 perhentian agar ada penumpang.');
-    if (short) warns.push('Ada peron lebih pendek dari kereta.');
-    if (rail && l.tracks === 1) warns.push('Jalur tunggal: maksimal 2 kereta.');
-    row.innerHTML = `<div class="lhead"><span class="badge" style="background:${l.color}">${l.id}</span>`
-      + `<div class="ltitle"><b>Lini ${l.id}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div>`
-      + `<button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
-      + `<div class="row2">${rail ? '<button data-a="edit">Ubah perhentian</button>' : ''}${rail ? `<button data-a="follow" class="${follow === l.id ? 'on' : ''}">Ikuti</button>` : ''}<button data-a="del" class="danger">Hapus lini</button></div>`
-      + (l.broken ? '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel. Kereta tidak berjalan.</p>' : '')
-      + PERIODS.map((p, i) => `<div class="srow${i === period() ? ' now' : ''}"><span>${p}</span><span class="step"><button data-p="${i}" data-d="-1">−</button><b>${l.sched[i]}</b><button data-p="${i}" data-d="1">+</button></span></div>`).join('')
-      + (rail ? `<div class="srow"><span>Gerbong</span><span class="step"><button data-c="-1">−</button><b>${l.cars}</b><button data-c="1">+</button></span></div>` : '')
-      + `<div class="sub">Kereta berhenti di:</div>` + all.map(x => `<label class="chk"><input type="checkbox" data-s="${x.id}" ${stops.includes(x) ? 'checked' : ''}><span>${x.name}</span></label>`).join('')
-      + `<p class="meta">${stops.length >= 2 ? 'Perhentian: ' + stops.map(s => s.name).join(', ') + '. ' : ''}Pulang-pergi ${Math.round(2 * l.km / (rail ? 60 : 25) * 60)} mnt • Penumpang ${Math.round(l.pax)} • hasil ${rp(l.earned)}</p>`
-      + warns.map(w => `<p class="warn">⚠️ ${w}</p>`).join('');
-    row.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; l.sched[i] = Math.max(0, Math.min(30, l.sched[i] + +b.dataset.d)); persist(); listLines(); });
-    row.querySelectorAll('[data-s]').forEach(c => c.onchange = () => {
-      const sk = new Set(l.skip || []); c.checked ? sk.delete(c.dataset.s) : sk.add(c.dataset.s);
-      l.skip = [...sk]; persist(); listLines();
+  const hours = (a, b, v) => Array.from({ length: b - a + 1 }, (_, i) => `<option value="${a+i}"${a+i === v ? ' selected' : ''}>${String(a+i).padStart(2,'0')}.00</option>`).join('');
+  const order = [...save.lines].sort((a, b) => ({ id: a.id - b.id, pax: b.pax - a.pax, earned: b.earned - a.earned })[save.cfg.sort]);
+  if (save.lines.length > 1) box.insertAdjacentHTML('beforeend', `<div class="row2 sortbar">${[['id','No'],['pax','Penumpang'],['earned','Hasil']].map(([k,t]) => `<button data-sort="${k}" class="${save.cfg.sort === k ? 'on' : ''}">${t}</button>`).join('')}</div>`);
+  box.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { save.cfg.sort = b.dataset.sort; persist(); listLines(); });
+  order.forEach(l => {
+    const rail = l.kind === 'rail', all = stopsOf(l), stops = servedOf(l), open = l.id === focusLine, row = document.createElement('div');
+    row.className = 'lcard' + (open ? ' sel' : '');
+    let h = `<div class="lhead"><span class="badge sh-${shapeOf(l.kind)}" style="--c:${l.color}"><i>${l.id}</i></span><div class="ltitle"><b>${lname(l)}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div><button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
+      + `<p class="meta" data-live="${l.id}">${liveText(l)}</p>`
+      + (l.broken ? '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel (cek tingkat/percabangan).</p>' : '')
+      + (stops.length < 2 ? '<p class="warn">⚠️ Butuh minimal 2 perhentian.</p>' : '')
+      + (rail && stops.some(s => s.cars < l.cars) ? '<p class="warn">⚠️ Ada peron lebih pendek dari kereta (kapasitas berkurang).</p>' : '')
+      + `<button class="wide" data-a="open">${open ? 'Tutup' : 'Atur jadwal & perhentian'}</button>`;
+    if (open) {
+      const deps = departures(l, dayTab), rt = tripMinutes(l, false);
+      h += `<div class="row2">${rail ? '<button data-a="edit">Ubah perhentian</button>' : ''}<button data-a="name">Nama</button><button data-a="color">Warna</button><button data-a="follow" class="${follow === l.id ? 'on' : ''}">Ikuti</button><button data-a="del" class="danger">Hapus</button></div>`
+        + (rail ? `<div class="srow"><span>Gerbong</span><span class="step"><button data-c="-1">−</button><b>${l.cars}</b><button data-c="1">+</button></span></div>` : '')
+        + `<div class="row2"><button data-day="wd" class="${dayTab === 'wd' ? 'on' : ''}">Hari kerja</button><button data-day="we" class="${dayTab === 'we' ? 'on' : ''}">Akhir pekan</button></div>`
+        + l.tt[dayTab].map((b, i) => `<div class="band" data-b="${i}"><select data-k="f" aria-label="Dari">${hours(0, 23, b.f)}</select><span>–</span><select data-k="t" aria-label="Sampai">${hours(1, 24, b.t)}</select>`
+          + `<select data-k="h" aria-label="Selang">${[0,3,5,8,10,15,20,30,45,60,120].map(v => `<option value="${v}"${v === b.h ? ' selected' : ''}>${v ? 'tiap ' + v + ' mnt' : 'tidak jalan'}</option>`).join('')}</select>`
+          + (rail ? `<button data-k="x" class="${b.x ? 'on' : ''}">${b.x ? 'Cepat' : 'Biasa'}</button>` : '') + '<button data-k="del" aria-label="Hapus rentang">×</button>'
+          + (b.t <= b.f ? '<small class="red">Jam akhir harus lebih besar dari jam awal.</small>' : b.h ? `<small>butuh ± ${Math.ceil(tripMinutes(l, b.x) / b.h)} armada</small>` : '') + '</div>').join('')
+        + `<div class="row2"><button data-a="add">＋ Rentang</button><button data-a="copy">Salin ke ${dayTab === 'wd' ? 'akhir pekan' : 'hari kerja'}</button></div>`
+        + `<button class="wide" data-a="table">${showTable ? 'Sembunyikan' : 'Lihat'} tabel keberangkatan (${deps.length}x)</button>`;
+      if (showTable) h += `<p class="meta">Dari ${stops[0]?.name || '-'}. Pulang-pergi ± ${Math.round(rt)} mnt (tanpa antrean).</p><div class="deps">${deps.map(d => `<span class="${d.fast ? 'x' : ''}">${hhmm(d.t)}${d.fast ? ' C' : ''}</span>`).join('') || 'Tidak ada jadwal.'}</div>`
+        + `<p class="meta">Perkiraan tiba setelah berangkat: ${tripStops(l, false).slice(0, stops.length).map(p => `${p.s.name} +${Math.round(p.u / speedOf(l) * 60)} mnt`).join(', ')}</p>`;
+      const ex = expOf(l);
+      h += `<div class="sub">Perhentian: Biasa${rail ? ' · Cepat (90 km/j)' : ''}</div>` + all.map(x => `<div class="chk"><span class="grow">${x.name}</span><label><input type="checkbox" data-s="${x.id}" ${stops.includes(x) ? 'checked' : ''}>B</label>${rail ? `<label><input type="checkbox" data-e="${x.id}" ${ex.includes(x) ? 'checked' : ''}>C</label>` : ''}</div>`).join('');
+    }
+    row.innerHTML = h;
+    const changed = () => { removeUnits(l); persist(); listLines(); };
+    const on = (sel, fn) => row.querySelectorAll(sel).forEach(e => e.onclick = () => fn(e));
+    on('[data-a=open]', () => { focusLine = open ? null : l.id; showTable = false; listLines(); });
+    on('[data-a=see]', () => l.coords.length && map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 }));
+    on('[data-a=edit]', () => editRoute(l));
+    on('[data-a=name]', async () => { const n = await ask('Nama lini:', lname(l)); if (n) { l.name = n; persist(); listLines(); } });
+    on('[data-a=color]', () => { l.color = PALETTE[(PALETTE.indexOf(l.color) + 1) % PALETTE.length]; persist(); redraw(); listLines(); });
+    on('[data-a=follow]', () => { follow = follow === l.id ? null : l.id; listLines(); });
+    on('[data-a=del]', async () => { if (!(await yes(`Hapus Lini ${l.id}?`))) return; removeUnits(l); save.lines.splice(save.lines.indexOf(l), 1); persist(); redraw(); listLines(); });
+    on('[data-c]', b => { l.cars = Math.max(2, Math.min(14, l.cars + +b.dataset.c)); persist(); listLines(); });
+    on('[data-day]', b => { dayTab = b.dataset.day; listLines(); });
+    on('[data-a=add]', () => { const t = l.tt[dayTab], f = Math.min(23, t.length ? t[t.length - 1].t : 6); t.push({ f, t: Math.min(24, f + 2), h: 15 }); changed(); });
+    on('[data-a=copy]', () => { l.tt[dayTab === 'wd' ? 'we' : 'wd'] = JSON.parse(JSON.stringify(l.tt[dayTab])); changed(); });
+    on('[data-a=table]', () => { showTable = !showTable; listLines(); });
+    row.querySelectorAll('[data-b]').forEach(r => {
+      const b = l.tt[dayTab][+r.dataset.b];
+      r.querySelectorAll('select').forEach(s => s.onchange = () => { b[s.dataset.k] = +s.value; changed(); });
+      r.querySelectorAll('button').forEach(k => k.onclick = () => { if (k.dataset.k === 'x') b.x = !b.x; else l.tt[dayTab].splice(+r.dataset.b, 1); changed(); });
     });
-    row.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { l.cars = Math.max(2, Math.min(14, l.cars + +b.dataset.c)); persist(); listLines(); });
-    row.querySelector('[data-a=see]').onclick = () => l.coords.length && map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 });
-    const ed = row.querySelector('[data-a=edit]'); if (ed) ed.onclick = () => editRoute(l);
-    const fo = row.querySelector('[data-a=follow]'); if (fo) fo.onclick = () => { follow = follow === l.id ? null : l.id; listLines(); };
-    row.querySelector('[data-a=del]').onclick = async () => { if (!(await yes(`Hapus Lini ${l.id}?`))) return; removeUnits(l); save.lines.splice(save.lines.indexOf(l), 1); persist(); redraw(); listLines(); };
+    row.querySelectorAll('[data-s]').forEach(c => c.onchange = () => { const s = new Set(l.skip); c.checked ? s.delete(c.dataset.s) : s.add(c.dataset.s); l.skip = [...s]; changed(); });
+    row.querySelectorAll('[data-e]').forEach(c => c.onchange = () => { const s = new Set(expOf(l).map(x => x.id)); c.checked ? s.add(c.dataset.e) : s.delete(c.dataset.e); l.exp = [...s]; changed(); });
     box.appendChild(row);
   });
-  paintIcons(box);
-  const d = save.today, profit = d.income - d.cost;
-  $('finance').innerHTML = '<div class="tiles">'
-    + `<div class="tile"><small>Kas</small><b>${rp(save.money)}</b></div>`
-    + `<div class="tile"><small>Waktu</small><b>${PERIODS[period()]}</b></div>`
-    + `<div class="tile"><small>Penumpang hari ini</small><b>${Math.round(d.pax).toLocaleString('id-ID')}</b></div>`
-    + `<div class="tile ${profit < 0 ? 'neg' : profit > 0 ? 'pos' : ''}"><small>Laba hari ini</small><b>${rp(profit)}</b></div>`
-    + `<div class="tile"><small>Tiket</small><b>${rp(d.income)}</b></div>`
-    + `<div class="tile"><small>Biaya operasi</small><b>${rp(d.cost)}</b></div><div class="tile"><small>Stasiun</small><b>${save.stops.length}</b></div><div class="tile"><small>Lini • rel</small><b>${save.lines.length} • ${save.rails.length}</b></div></div>`;
+  paintIcons(box); finance(); if (!$('tab-rute').hidden) renderRute();
 }
-
-function finishTrip(l) {
-  const stops = servedOf(l), d = save.today, rail = l.kind === 'rail';
-  const usable = rail ? Math.min(l.cars, ...stops.map(s => s.cars)) : 0;   // peron pendek membatasi kapasitas
-  const cap = rail ? usable * 150 : 60;
-  let pax = 0;
-  if (stops.length >= 2) {
-    const interest = stops.reduce((a, s) => a + demandAt(s.pos), 0) / stops.length;
-    pax = Math.min(cap, (rail ? 900 : 70) * interest * [1.8, 1, 0.2][period()] / Math.sqrt(fleetNow(l) || 1));
-  }
-  pax *= (wd => wd === 2 || wd === 3 ? 0.7 : 1)(Math.floor(save.minute / 1440) % 7);
-  stops.forEach(x => x.boarded = (x.boarded || 0) + pax / stops.length);
-  const income = pax * l.km * 0.7 * (rail ? 500 : 400), cost = l.km * (rail ? 9000 * l.cars : 9000);
-  l.pax += pax; l.earned += income - cost; save.money += income - cost;
-  d.pax += pax; d.income += income; d.cost += cost;
-}
-
-// bus tampak atas
-const busMarkers = new Map();
-const busSvg = c => `<svg viewBox="0 0 60 30" width="30" height="15"><rect x="6" y="0" width="9" height="30" rx="2" fill="#111"/><rect x="43" y="0" width="9" height="30" rx="2" fill="#111"/><rect x="1" y="3" width="58" height="24" rx="6" fill="${c}" stroke="#fff" stroke-width="2"/><rect x="48" y="6" width="7" height="18" rx="2" fill="#bfe6ff"/><rect x="17" y="9" width="20" height="12" rx="2" fill="#e5e7eb"/><path d="M5 6H45M5 24H45" stroke="#fff" stroke-width="2"/></svg>`;
-function removeUnits(l) { (busMarkers.get(l.id) || []).forEach(m => m.remove()); busMarkers.delete(l.id); }
-
-function moveVehicles(minutes) {
-  const trainCars = [];
-  save.lines.forEach(l => {
-    if (l.kind === 'rail' && l.coords.length < 2) return;
-    const n = fleetNow(l), rail = l.kind === 'rail';
-    if (!l.units || l.units.length !== n) { l.units = Array.from({ length: n }, (_, i) => i * 2 * l.km / n); removeUnits(l); }
-    if (!rail && !busMarkers.has(l.id)) busMarkers.set(l.id, l.units.map(() => {
-      const el = document.createElement('div'); el.className = 'bus'; el.innerHTML = busSvg(l.color);
-      return new maplibregl.Marker({ element: el, rotationAlignment: 'map' }).setLngLat(l.coords[0]).addTo(map);
-    }));
-    l.units = l.units.map((u, i) => {
-      const next = u + (rail ? 60 : 25) / 60 * minutes;
-      if (Math.floor(next / l.km) !== Math.floor(u / l.km)) finishTrip(l);
-      const v = next % (l.loop ? l.km : 2 * l.km), back = !l.loop && v > l.km, at = back ? 2 * l.km - v : v;
-      if (follow === l.id && i === 0) followPt = pointAt(l.coords, at);
-      if (rail) {
-        // panjang gerbong diperbesar saat peta dijauhkan agar tetap terlihat
-        const car = Math.max(CAR_M, metersPerPixel() * 7) / 1000;
-        for (let c = 0; c < l.cars; c++) {
-          const head = back ? at + c * car : at - c * car, tail = back ? head + car * 0.85 : head - car * 0.85;
-          if (Math.max(head, tail) < 0 || Math.min(head, tail) > l.km) continue;
-          const sl = slice(l.coords, Math.max(0, Math.min(head, tail)), Math.min(l.km, Math.max(head, tail)));
-          trainCars.push(feature(l.tracks >= 2 ? shift(sl, (back ? 1 : -1) * metersPerPixel() * 3) : sl, { color: l.color }));
-        }
-      } else {
-        const a = pointAt(l.coords, at), b = pointAt(l.coords, at + (back ? -0.02 : 0.02));
-        const m = busMarkers.get(l.id)[i];
-        m.setLngLat(a);
-        if (km(a, b) > 0.001) m.setRotation(heading(a, b) * 180 / Math.PI - 90);
-      }
-      return v;
-    });
-  });
-  setData('trains', trainCars);
-}
-
-let last = performance.now(), ui = 0, frame = 0, lastPeriod = -1;
-function tick(now) {
-  const minutes = Math.min(0.1, (now - last) / 1000) * speed; last = now;
-  const day = Math.floor(save.minute / 1440);
-  save.minute += minutes;
-  if (Math.floor(save.minute / 1440) !== day) { save.today = { pax: 0, income: 0, cost: 0 }; save.stops.forEach(x => x.boarded = 0); }
-  frame += minutes;
-  if (++skip % 3 === 0) { followPt = null; moveVehicles(frame); frame = 0; if (followPt) map.jumpTo({ center: followPt }); }
-  if (now - ui > 1000) {
-    ui = now; persist();
-    if (!$('tab-uang').hidden || period() !== lastPeriod) listLines();
-    lastPeriod = period();
-    const m = Math.floor(save.minute);
-    $('money').textContent = rp(save.money);
-    const dt = new Date(2026, 0, 1 + Math.floor(m / 1440)), t = save.today, tot = t.income + t.cost, pr = (t.income - t.cost) / Math.max(t.cost, 1) * 100;
-    $('clock').innerHTML = `<b>${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}</b><span>${dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
-    $('bar').classList.toggle('idle', !tot); $('bar-g').style.width = tot ? (t.income / tot * 100) + '%' : '50%';
-    $('pct').textContent = pr.toFixed(1).replace('.', ',') + '%'; $('pct').className = !tot ? '' : pr < 0 ? 'neg' : 'pos';
-  }
-  requestAnimationFrame(tick);
-}
-let skip = 0;
+const demandAt = p => CITIES.reduce((m, c) => Math.max(m, (['Jakarta','Surabaya','Bandung','Bekasi','Tangerang'].includes(c[0]) ? 1 : 0.5) * Math.exp(-km(p, [c[1], c[2]])/15)), 0.08);
 
 CITIES.forEach(([name, lng, lat], i) => {
   $('city').add(new Option(name, i));
@@ -667,8 +961,8 @@ CITIES.forEach(([name, lng, lat], i) => {
 $('city').onchange = e => { const c = CITIES[e.target.value]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); $('cityname').textContent = c[0]; $('citybox').hidden = true; };
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
-  ['alat','lini','uang','simpan'].forEach(n => { $('tab-'+n).hidden = n !== b.dataset.tab; document.querySelector(`[data-tab=${n}]`).classList.toggle('on', n === b.dataset.tab); });
-  listLines();
+  ['alat','lini','rute','uang','simpan','atur'].forEach(n => { $('tab-'+n).hidden = n !== b.dataset.tab; document.querySelector(`[data-tab=${n}]`).classList.toggle('on', n === b.dataset.tab); });
+  listLines(); if (b.dataset.tab === 'rute') renderRute();
 });
 const setCars = d => { cars = Math.max(2, Math.min(14, cars + d)); $('cars').textContent = cars; if (pending) pending.cars = cars; redraw(); refresh(); };
 $('less').onclick = () => setCars(-1); $('more').onclick = () => setCars(1);
@@ -679,7 +973,7 @@ map.on('error', e => noteError(e.error && e.error.message));
 map.on('click', e => tap([e.lngLat.lng, e.lngLat.lat]));
 map.on('load', () => {
   window.mapReady = true; mapStatus('');
-  ['routes','svc','platforms','trains'].forEach(id => map.addSource(id, { type: 'geojson', data: collection([]) }));
+  ['routes','ramps','svc','platforms','trains'].forEach(id => map.addSource(id, { type: 'geojson', data: collection([]) }));
   map.addSource('demand', { type: 'geojson', data: collection([]) });
   map.addLayer({ id: 'demand', type: 'circle', source: 'demand', paint: { 'circle-radius': 18, 'circle-blur': 0.8, 'circle-color': '#9b5de5', 'circle-opacity': ['interpolate', ['linear'], ['get', 'w'], 0, 0.05, 1, 0.65] } });
   const round = { 'line-cap': 'round', 'line-join': 'round' };
@@ -692,13 +986,14 @@ map.on('load', () => {
     line(id, 'routes', ['all', f, ['!=', ['get','level'], -1]], { 'line-color': ['get','color'], 'line-width': 3.5, 'line-offset': off });
     line(id + 'u', 'routes', ['all', f, ['==', ['get','level'], -1]], { 'line-color': ['get','color'], 'line-width': 3.5, 'line-offset': off, 'line-dasharray': [1.5, 1.5] });
   });
+  line('ramp', 'ramps', null, { 'line-color': '#e08a1e', 'line-width': 10, 'line-opacity': 0.55, 'line-dasharray': [0.4, 1] });
   line('svc-w', 'svc', null, { 'line-color': '#fff', 'line-width': 8 });
   line('svc', 'svc', null, { 'line-color': ['get','color'], 'line-width': 5 });
   map.addLayer({ id: 'platform', type: 'fill', source: 'platforms', paint: { 'fill-color': '#fff', 'fill-opacity': 0.85, 'fill-outline-color': '#222' } });
   line('platform-edge', 'platforms', null, { 'line-color': '#222', 'line-width': 2 });
-  map.addLayer({ id: 'train-edge', type: 'line', source: 'trains', layout: { 'line-join': 'round' }, paint: { 'line-color': '#222', 'line-width': 9 } });
+  map.addLayer({ id: 'train-edge', type: 'line', source: 'trains', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get','edge'], 'line-width': 9 } });
   map.addLayer({ id: 'train-body', type: 'line', source: 'trains', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get','color'], 'line-width': 6 } });
-  redraw();
+  redraw(); styleDemand();
 });
 // kecepatan waktu
 const SPEEDS = [1, 3, 8]; let speedIx = 0, paused = false;
@@ -734,20 +1029,53 @@ function splitAt(r, p) {
   if (km(p, r.coords[n.i]) > 0.0005 && km(p, r.coords[n.i + 1]) > 0.0005) r.coords.splice(n.i + 1, 0, p);
   return true;
 }
+const RAMP = 0.15;   // km rampa per satu tingkat
+const levelAt = (r, p) => km(p, r.coords[0]) < 0.003 ? r.a : km(p, r.coords[r.coords.length - 1]) < 0.003 ? r.b : r.level;
+function railAt(p) { const x = save.rails.map(r => [nearest(p, r.coords), r]).sort((a, b) => a[0].d - b[0].d)[0]; return x && x[0].d < 0.003 ? { r: x[1], at: x[0].at } : null; }
+function rampsFor(c) {
+  const L = +$('level').value, out = { a: L, b: L, diff: 0, error: null };
+  if (c.length < 2) return out;
+  [['a', c[0]], ['b', c[c.length - 1]]].forEach(([k, p]) => {
+    const on = railAt(p); if (!on) return;
+    const r = on.r;
+    if ((r.a !== r.level && on.at > 0.005 && on.at < RAMP * Math.abs(r.level - r.a)) || (r.b !== r.level && on.at < r.km - 0.005 && on.at > r.km - RAMP * Math.abs(r.level - r.b))) out.error = 'Tidak bisa bercabang di tengah rampa. Pilih titik lain.';
+    out[k] = levelAt(r, p);
+  });
+  const da = Math.abs(out.a - L), db = Math.abs(out.b - L); out.diff = da + db;
+  if (length(c) < out.diff * RAMP) out.error = `Rel terlalu pendek untuk rampa: butuh minimal ${Math.round(out.diff * RAMP * 1000)} m.`;
+  return out;
+}
 function addRail(c) {
   c = c.slice(); const f = points[0], e = points[points.length - 1];
   if (!parallel) { if (km(c[0], f) < 0.02) c[0] = f; if (km(c[c.length - 1], e) < 0.02) c[c.length - 1] = e; }
-  [c[0], c[c.length - 1]].forEach(p => save.rails.some(r => splitAt(r, p)));
-  save.rails.push({ id: nextRail(), coords: c, km: length(c), tracks: +$('tracks').value, level: +$('level').value });
+  const rm = rampsFor(c), L = +$('level').value;
+  [c[0], c[c.length - 1]].forEach(p => { const on = railAt(p); if (on) splitAt(on.r, p); });
+  const n = length(c);
+  [RAMP * Math.abs(rm.a - L), n - RAMP * Math.abs(rm.b - L)].forEach(d => { if (d > 0.005 && d < n - 0.005) { const q = pointAt(c, d), x = nearest(q, c); c.splice(x.i + 1, 0, q); } });
+  save.rails.push({ id: nextRail(), coords: c, km: length(c), tracks: +$('tracks').value, level: L, a: rm.a, b: rm.b });
   rebuildRoutes();
 }
+const nodeKey = (r, i) => key(r.coords[i]) + ':' + (i === 0 ? r.a : i === r.coords.length - 1 ? r.b : r.level);
 function graph() {
-  const g = new Map(), nd = p => { const k = key(p); if (!g.has(k)) g.set(k, { p, e: [] }); return g.get(k); };
+  const g = new Map(), nd = (k, p) => { if (!g.has(k)) g.set(k, { p, e: [] }); return g.get(k); };
   save.rails.forEach(r => { for (let i = 1; i < r.coords.length; i++) {
-    const a = r.coords[i - 1], b = r.coords[i]; if (key(a) === key(b)) continue;
-    const w = km(a, b); nd(a).e.push([key(b), w, r.tracks, r.level]); nd(b).e.push([key(a), w, r.tracks, r.level]);
+    const a = r.coords[i - 1], b = r.coords[i], ka = nodeKey(r, i - 1), kb = nodeKey(r, i); if (ka === kb) continue;
+    const w = km(a, b); nd(ka, a).e.push([kb, w, r.tracks, r.level]); nd(kb, b).e.push([ka, w, r.tracks, r.level]);
   } });
   return g;
+}
+// persilangan sebidang: dua rel setingkat saling memotong tanpa simpul
+function findCrossings() {
+  const seg = []; save.rails.forEach(r => { for (let i = 1; i < r.coords.length; i++) seg.push([r.coords[i-1], r.coords[i], r.level, r.id]); });
+  const out = [];
+  for (let i = 0; i < seg.length; i++) for (let j = i + 1; j < seg.length; j++) {
+    const [a, b, l1, i1] = seg[i], [c, d, l2, i2] = seg[j];
+    if (l1 !== l2 || i1 === i2) continue;
+    const den = (b[0]-a[0])*(d[1]-c[1]) - (b[1]-a[1])*(d[0]-c[0]); if (!den) continue;
+    const t = ((c[0]-a[0])*(d[1]-c[1]) - (c[1]-a[1])*(d[0]-c[0])) / den, u = ((c[0]-a[0])*(b[1]-a[1]) - (c[1]-a[1])*(b[0]-a[0])) / den;
+    if (t > 0.001 && t < 0.999 && u > 0.001 && u < 0.999) out.push({ pos: [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t], level: l1 });
+  }
+  return out;
 }
 function dijkstra(g, s, t) {
   if (!g.has(s) || !g.has(t)) return null;
@@ -762,27 +1090,33 @@ function dijkstra(g, s, t) {
   return out;
 }
 function rebuildRoutes() {
-  const g = graph();
+  const g = graph(); crossings = findCrossings();
   save.lines.filter(l => l.kind === 'rail').forEach(l => {
-    const st = l.stops.map(id => save.stops.find(x => x.id === id)).filter(Boolean); l.stops = st.map(x => x.id);
-    const seq = l.loop && st.length > 2 ? [...st, st[0]] : st;
-    let coords = [], tr = 4, lv = -1, ok = seq.length > 1;
+    const st = l.stops.map(stopById).filter(Boolean); l.stops = st.map(x => x.id);
+    const seq = l.loop && st.length > 2 ? [...st, st[0]] : st, node = x => key(x.pos) + ':' + (x.level || 0);
+    let coords = [], edges = [], at = {}, acc = 0, tr = 4, lv = -1, ok = seq.length > 1;
     for (let i = 1; i < seq.length && ok; i++) {
-      const path = dijkstra(g, key(seq[i - 1].pos), key(seq[i].pos));
+      const path = dijkstra(g, node(seq[i - 1]), node(seq[i]));
       if (!path) { ok = false; break; }
+      if (i === 1) at[seq[0].id] = 0;
       path.forEach((k, j) => {
         if (j || !coords.length) coords.push(g.get(k).p);
-        if (j) { const e = g.get(path[j - 1]).e.find(x => x[0] === k); tr = Math.min(tr, e[2]); lv = Math.max(lv, e[3]); }
+        if (j) { const e = g.get(path[j - 1]).e.find(x => x[0] === k); tr = Math.min(tr, e[2]); lv = Math.max(lv, e[3]); edges.push({ a: path[j - 1], b: k, d0: acc, d1: acc += km(g.get(path[j - 1]).p, g.get(k).p), tracks: e[2], level: e[3] }); }
       });
+      if (!(seq[i].id in at)) at[seq[i].id] = acc;
     }
     l.broken = seq.length > 1 && !ok; l.coords = ok && coords.length > 1 ? coords : [];
-    l.km = l.coords.length ? length(l.coords) : 0; l.tracks = ok ? tr : 1; l.level = ok ? Math.max(lv, 0) : 0; l.units = undefined;
+    l.edges = l.coords.length ? edges : []; l.at = l.coords.length ? at : {};
+    l.km = l.coords.length ? length(l.coords) : 0; l.tracks = ok ? tr : 1; l.level = ok ? Math.max(lv, 0) : 0;
+    l.cross = [];
+    crossings.forEach((c, id) => { if (!l.coords.length) return; const n = nearest(c.pos, l.coords); if (n.d < 0.003 && edgeAt(l, n.at).level === c.level) l.cross.push({ id, d: n.at }); });
+    removeUnits(l);
   });
 }
 function newRoute() {
   const n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
-  const l = { id: n, kind: 'rail', stops: [], loop: false, coords: [], km: 0, color: COLORS[(n - 1) % COLORS.length], tracks: 1, level: 0, cars, sched: [2, 1, 1], pax: 0, earned: 0, skip: [] };
-  save.lines.push(l); persist(); editRoute(l);
+  const l = { id: n, kind: 'rail', stops: [], loop: false, coords: [], km: 0, color: COLORS[(n - 1) % COLORS.length], tracks: 1, level: 0, cars, tt: defTT(), pax: 0, earned: 0, delay: 0, skip: [] };
+  focusLine = n; save.lines.push(l); persist(); listLines(); editRoute(l);
 }
 function editRoute(l) { setTool('route'); editing = l; drawStops(); refresh(); }
 function tapRoute(pt) {
@@ -795,7 +1129,8 @@ $('loop').onclick = () => { editing.loop = !editing.loop; rebuildRoutes(); persi
 $('done').onclick = () => { editing = null; setTool('select'); listLines(); };
 // pindahkan simpanan lama: lini rel lama -> rel
 save.lines = save.lines.filter(l => { if (l.kind !== 'rail' || l.stops) return true; save.rails.push({ id: l.id, coords: l.coords, km: l.km, tracks: l.tracks, level: l.level }); return false; });
-save.stops.filter(x => x.kind === 'rail').forEach(x => save.rails.some(r => splitAt(r, x.pos)));
+save.lines.forEach(prep);
+save.stops.filter(x => x.kind === 'rail').forEach(x => save.rails.some(r => levelAt(r, x.pos) === x.level && splitAt(r, x.pos)));
 rebuildRoutes();
 // lapisan warna lini
 function svcColor(l) {
@@ -844,36 +1179,122 @@ const LAYER_COLOR = { home: '#9b5de5', dest: '#f08a24', total: '#1f9e8f' };
 let layerMode = 'off';
 function drawDemand() {
   if (layerMode === 'off' || !map.getSource('demand')) return setData('demand', []);
-  const step = metersPerPixel() * 26 / 111320, b = map.getBounds(), f = [];
+  const step = metersPerPixel() * save.cfg.detail / 111320, b = map.getBounds(), f = [];
   for (let ix = Math.floor(b.getWest() / step); ix <= Math.ceil(b.getEast() / step); ix++)
     for (let iy = Math.floor(b.getSouth() / step); iy <= Math.ceil(b.getNorth() / step); iy++) {
       const p = [ix * step, iy * step], home = demandAt(p) * (0.55 + 0.9 * hash(ix, iy)), dest = destAt(p) * (0.4 + 0.9 * hash(iy, ix));
       const w = layerMode === 'home' ? home : layerMode === 'dest' ? dest : (home + dest) / 2;
-      if (w >= 0.06) f.push({ type: 'Feature', properties: { w: Math.min(1, w) }, geometry: { type: 'Point', coordinates: p } });
+      const v = w * ({ rata: 1, wd: 1.15, we: 0.7 })[save.cfg.day];
+      if (v >= 0.06) f.push({ type: 'Feature', properties: { w: Math.min(1, v) }, geometry: { type: 'Point', coordinates: p } });
     }
   setData('demand', f);
 }
 document.querySelectorAll('#layers button').forEach(b => b.onclick = () => {
   layerMode = b.dataset.l;
   document.querySelectorAll('#layers button').forEach(x => x.classList.toggle('on', x === b));
-  if (map.getLayer('demand') && layerMode !== 'off') map.setPaintProperty('demand', 'circle-color', LAYER_COLOR[layerMode]);
-  drawDemand();
+  styleDemand(); drawDemand();
 });
 map.on('moveend', drawDemand);
 $('note-x').onclick = () => { $('note').hidden = true; };
 $('home').onclick = () => { const c = CITIES[$('city').value || 0]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); };
 $('find').onclick = () => { $('citybox').hidden = !$('citybox').hidden; };
 
-// geser pegangan untuk mengubah tinggi panel bawah
-let dragY = null, dragH = 0;
-$('grip').addEventListener('pointerdown', e => { dragY = e.clientY; dragH = $('dock').offsetHeight; $('grip').setPointerCapture(e.pointerId); });
-$('grip').addEventListener('pointermove', e => {
-  if (dragY === null) return;
-  $('dock').style.height = Math.max(120, Math.min(innerHeight * 0.75, dragH + dragY - e.clientY)) + 'px';
-  map.resize();
+// panel bawah: tarik, ketuk pegangan, atau tombol ▁ ½ ▆ (½ = layar dibagi dua)
+const dock = $('dock'), QH = 46;
+const WIDE = matchMedia('(orientation:landscape) and (max-height:520px), (min-width:900px)');
+const closedH = () => $('grip').offsetHeight + QH + $('tabs').offsetHeight + 1;
+const maxH = () => innerHeight - $('top').offsetHeight - 70;
+const availH = () => innerHeight - $('top').offsetHeight;
+let openH = 0, drag = null, dragged = false;
+function setDock(h) {
+  if (WIDE.matches) { map.resize(); return; }
+  const min = closedH(); h = Math.max(min, Math.min(maxH(), h));
+  const closed = h < min + 60; if (closed) h = min; else openH = h;
+  dock.classList.toggle('closed', closed); dock.style.height = h + 'px'; map.resize();
+  setTimeout(() => map.resize(), 220);
+}
+const snapTo = f => setDock(f === 0 ? 0 : availH() * f);
+const toggleDock = () => setDock(dock.classList.contains('closed') ? openH || innerHeight * 0.42 : 0);
+document.querySelectorAll('#snaps button').forEach(b => {
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.onclick = e => { e.stopPropagation(); snapTo(+b.dataset.f); };
 });
-$('grip').addEventListener('pointerup', () => { dragY = null; map.resize(); });
+[$('grip'), $('tabs'), $('quick')].forEach(el => {
+  el.addEventListener('pointerdown', e => { if (e.target.closest('#snaps') || (el === $('quick') && e.target.closest('button'))) return; drag = { y: e.clientY, h: dock.offsetHeight, el, id: e.pointerId }; dragged = false; if (el === $('grip')) { try { el.setPointerCapture(e.pointerId); } catch (x) {} } });
+  el.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!dragged && Math.abs(e.clientY - drag.y) < 8) return;
+    if (!dragged) { dragged = true; el.setPointerCapture(e.pointerId); dock.classList.remove('closed'); dock.classList.add('dragging'); }
+    dock.style.height = Math.max(closedH(), Math.min(maxH(), drag.h + drag.y - e.clientY)) + 'px';
+  });
+  const end = () => {
+    dock.classList.remove('dragging');
+    if (drag && dragged) { let h = dock.offsetHeight; if (Math.abs(h - availH() / 2) < 36) h = availH() / 2; setDock(h); }
+    else if (drag && drag.el === $('grip')) toggleDock();
+    drag = null;
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+});
+$('tabs').addEventListener('click', e => { if (dragged) { e.stopPropagation(); dragged = false; } else if (dock.classList.contains('closed')) toggleDock(); }, true);
+// mulai menggambar: panel menutup sendiri supaya peta lega
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { if (['rail','bus','station','halte'].includes(b.dataset.tool) && !WIDE.matches) setDock(0); }));
+addEventListener('resize', () => setDock(dock.classList.contains('closed') ? 0 : openH || innerHeight * 0.42));
 
+// tampilan rute ala diagram lini: stasiun, jarak, titik pindah (transit) dan persilangan
+let ruteSel = null;
+function renderRute() {
+  const box = $('rute'); if (!box) return;
+  const ls = save.lines; if (!ls.length) { box.innerHTML = '<p class="empty">Belum ada lini. Buat lini di tab Lini.</p>'; return; }
+  const l = ls.find(x => x.id === ruteSel) || ls[0]; ruteSel = l.id;
+  const rail = l.kind === 'rail', st = servedOf(l), ex = rail ? expOf(l) : [];
+  const badges = (list) => list.map(o => `<span class="badge sh-${shapeOf(o.kind)}" style="--c:${o.color}" title="${lname(o)}"><i>${o.id}</i></span>`).join('');
+  let h = '<div class="chips">' + ls.map(o => `<button data-r="${o.id}" class="${o === l ? 'on' : ''}"><span class="badge sh-${shapeOf(o.kind)}" style="--c:${o.color}"><i>${o.id}</i></span>${lname(o)}</button>`).join('') + '</div>';
+  h += `<p class="meta">${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${st.length} perhentian • pulang-pergi ± ${Math.round(tripMinutes(l, false))} mnt${rail && ex.length < st.length ? ' • cepat ± ' + Math.round(tripMinutes(l, true)) + ' mnt' : ''}</p>`;
+  if (l.broken) h += '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel.</p>';
+  if (st.length < 2) { box.innerHTML = h + '<p class="empty">Butuh minimal 2 perhentian.</p>'; bindRute(box); return; }
+  const pos = s => posOn(l, s), sorted = [...st].sort((a, b) => pos(a) - pos(b));
+  // persilangan: lini lain yang melewati titik silang yang sama
+  const cross = (l.cross || []).map(c => ({ d: c.d, others: ls.filter(o => o !== l && (o.cross || []).some(q => q.id === c.id)).map(o => o.id) }));
+  h += `<div class="rd" style="--c:${l.color}">`;
+  sorted.forEach((s, i) => {
+    const others = ls.filter(o => o !== l && servedOf(o).includes(s)), isEx = ex.includes(s), tn = STYPE[s.kind][s.type][0];
+    if (i) {
+      const a = sorted[i - 1], dist = Math.max(0, pos(s) - pos(a)), mins = dist / speedOf(l) * 60;
+      h += `<div class="seg2"><div class="bar2"></div><span>${dist.toFixed(1)} km • ${Math.max(1, Math.round(mins))} mnt</span></div>`;
+      cross.filter(c => c.d > pos(a) && c.d < pos(s)).forEach(c => { h += `<div class="seg2"><div class="bar2"></div><span class="x">⤫ bersilang${c.others.length ? ' dengan Lini ' + c.others.join(', ') : ' dengan rel lain'} (${l.level > 0 ? 'layang' : 'sebidang'})</span></div>`; });
+    }
+    h += `<div class="rr ${others.length ? 'big' : ''}" data-st="${s.id}"><i class="dot"></i><span class="nm">${s.name}<small>${tn}${rail ? ' • peron ' + s.cars : ''}${isEx ? ' • kereta cepat berhenti' : ''}${others.length ? ' • pindah ke ' + others.map(o => 'Lini ' + o.id).join(', ') : ''}</small></span><span class="wn" data-wn="${s.id}">${num(waiting(s))}</span><span class="tr">${badges(others)}</span></div>`;
+  });
+  if (l.loop) h += `<div class="seg2"><div class="bar2" style="opacity:.35"></div><span>↻ kembali ke ${sorted[0].name}</span></div>`;
+  h += '</div>';
+  box.innerHTML = h; bindRute(box);
+}
+function bindRute(box) {
+  box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { ruteSel = +b.dataset.r; renderRute(); });
+  box.querySelectorAll('[data-st]').forEach(r => r.onclick = () => { const s = stopById(r.dataset.st); if (s) map.flyTo({ center: s.pos, zoom: 14 }); });
+}
+
+// tab Atur: lambang dan gelembung permintaan
+function styleDemand() {
+  if (!map.getLayer('demand')) return;
+  const c = save.cfg, col = c.color === 'lapisan' ? LAYER_COLOR[layerMode] || '#9b5de5' : c.color;
+  map.setPaintProperty('demand', 'circle-color', col);
+  map.setPaintProperty('demand', 'circle-radius', 18 * c.size / 100);
+  map.setPaintProperty('demand', 'circle-opacity', ['interpolate', ['linear'], ['get', 'w'], 0, 0.05 * c.op / 65, 1, Math.min(1, c.op / 100)]);
+}
+function settings() {
+  const c = save.cfg, seg = (k, list) => `<div class="row2">${list.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${(k === 'rail' || k === 'bus' ? c.shape[k] : c[k]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const shapes = [['bulat','●'], ['kotak','■'], ['belah','◆'], ['cincin','○']];
+  const range = (k, t, a, b, u) => `<label class="range"><span>${t}</span><input type="range" data-r="${k}" min="${a}" max="${b}" value="${c[k]}"><b>${c[k]}${u}</b></label>`;
+  $('settings').innerHTML = '<b>Bentuk lambang</b><div class="sub">Kereta</div>' + seg('rail', shapes) + '<div class="sub">Bus</div>' + seg('bus', shapes)
+    + '<b>Gelembung permintaan</b><div class="sub">Pilih lapisan Rumah, Destinasi, atau Total di peta. Hari:</div>' + seg('day', [['rata','Rerata'], ['wd','Hari kerja'], ['we','Akhir pekan']])
+    + range('size', 'Ukuran', 40, 200, '%') + range('op', 'Opasitas', 10, 100, '%') + range('detail', 'Jarak titik', 18, 60, '')
+    + '<div class="sub">Warna</div>' + seg('color', [['lapisan','Ikut lapisan'], ['#d1203f','Merah'], ['#1d77d3','Biru'], ['#168a46','Hijau']]);
+  const apply = () => { persist(); styleDemand(); drawDemand(); drawStops(); listLines(); };
+  $('settings').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'rail' || k === 'bus') c.shape[k] = b.dataset.v; else c[k] = b.dataset.v; apply(); settings(); });
+  $('settings').querySelectorAll('[data-r]').forEach(r => r.oninput = () => { c[r.dataset.r] = +r.value; r.nextElementSibling.textContent = r.value + (r.dataset.r === 'detail' ? '' : '%'); apply(); });
+}
+settings();
 paintIcons();
 drawStops(); setTool('select'); listLines(); requestAnimationFrame(tick);
 </script>
