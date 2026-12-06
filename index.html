@@ -1,49 +1,211 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ea">
 <title>Nusantara Transit</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
-body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f4f3ec;color:#222;font-size:13px}
-header{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;border-bottom:1px solid #ddd}
-#wrap{flex:1;min-height:0;position:relative}#map{position:absolute;inset:0;background:#e9e7e0}
-footer{padding:6px 8px;height:38vh;overflow:auto;border-top:1px solid #ddd}
-button,select{font-size:13px;padding:8px 10px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#222}
-button.on{background:#dfe8cf;border-color:#8aa05a}button:disabled{opacity:.4}[hidden]{display:none!important}
-.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
-.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-bottom:6px}
-#confirm{position:absolute;top:10px;right:10px;display:flex;gap:6px;background:#fff;padding:6px;border-radius:6px;box-shadow:0 2px 8px #0003;z-index:3}
-#confirm button{font-size:20px;width:46px;height:42px}#yes{color:#168a46;border-color:#168a46}#back{color:#b8860b;border-color:#b8860b}#no{color:#c0262d;border-color:#c0262d}
-#note{position:absolute;left:8px;right:56px;bottom:8px;background:#fffd;padding:7px 9px;border-radius:5px;z-index:2;box-shadow:0 1px 5px #0002}
-.line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #ddd}.line span{flex:1}.line small{flex-basis:100%;color:#666}
-.dot{width:14px;height:14px;border-radius:50%}
-.pin{width:13px;height:13px;border-radius:2px;background:#fff;border:3px solid #d1203f}
+:root{--bg:#f6f4ea;--panel:#f1efe3;--card:#fbfaf3;--ink:#34332d;--mute:#7b796c;--line:#cbc9ba;--sel:#dfe7cc;--selb:#8aa05a;--blue:#3a62b4;--red:#b8383a;--green:#2f7d32}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+i{font-style:normal}
+[hidden]{display:none!important}
+button,select{font:inherit;color:var(--ink);background:#f8f7ef;border:1px solid var(--line);border-radius:3px;min-height:40px;padding:6px 10px;touch-action:manipulation}
+button:active{background:var(--sel)}
+button.on{background:var(--sel);border-color:var(--selb)}
+button:disabled{opacity:.4}
+[data-i]{display:inline-flex}
+[data-i] svg{width:24px;height:24px;display:block}
+
+/* bilah atas: kota, kas, jam, kecepatan */
+#top{display:flex;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+.fin{flex:1;min-width:0}
+.r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#cityname{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#money{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{display:flex;align-items:center;gap:8px;margin-top:6px}
+.bar{flex:1;height:10px;display:flex;overflow:hidden;border-radius:2px}
+.bar i{display:block;height:100%}
+#bar-g{background:#3fae49;width:50%}#bar-r{background:#e03a3a;flex:1}
+.bar.idle i{background:#c9c7b8}
+#pct{min-width:48px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+#pct.neg{color:var(--red)}#pct.pos{color:var(--green)}
+.time{display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:1px solid var(--line)}
+#clock{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#clock b{font-size:19px;font-weight:600}#clock span{font-size:13px;color:var(--mute)}
+.ctl{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.ctl button{flex:1;min-height:34px;min-width:36px;padding:0 6px;border:0;border-right:1px solid var(--line);border-radius:0;display:grid;place-items:center;font-size:13px}
+.ctl button:last-child{border-right:0}
+.ctl svg{width:18px;height:18px}
+
+/* peta */
+#wrap{flex:1;min-height:120px;position:relative}
+#map{position:absolute;inset:0;background:#e9e7e0}
+#wrap::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;transition:box-shadow .2s}
+#wrap[data-mode=rail]::after,#wrap[data-mode=bus]::after,#wrap[data-mode=station]::after,#wrap[data-mode=halte]::after{box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 14px 5px #7aa0e8aa}
+#wrap[data-mode=erase]::after{box-shadow:inset 0 0 0 3px #b8383a,inset 0 0 14px 5px #e88a8aaa}
+.maplibregl-ctrl-top-right{top:8px;right:8px}
+.maplibregl-ctrl-group{border-radius:3px;box-shadow:none;border:1px solid var(--line);background:#fffe}
+.maplibregl-ctrl-group button{width:44px;height:44px;border-radius:0;min-height:0;border:0;background:transparent}
+#maptools{position:absolute;left:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:6px}
+#maptools>button{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:#fffe}
+#citybox{position:absolute;left:52px;top:50px}
+#citybox select{width:170px;min-height:44px;background:#fff}
+#confirm{position:absolute;top:8px;right:62px;z-index:3;display:flex;gap:6px}
+#confirm button{width:46px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:#fffe}
+#yes{color:#168a46;border-color:#168a46}#back{color:#b8860b;border-color:#b8860b}#no{color:#c0262d;border-color:#c0262d}
+
+/* kartu info + opsi di atas peta */
+#sheet{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#sheet .card{pointer-events:auto;background:#f8f6ed;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 6px #0003}
+#note{padding:8px 10px}
+.nt{display:flex;align-items:center;gap:8px}
+.nt b{flex:1;font-weight:600}
+.sq{width:11px;height:11px;background:var(--blue);flex:none}
+#note-x{border:0;background:none;min-height:0;padding:0 6px;font-size:22px;line-height:1;color:var(--mute)}
+#note-b{margin-top:3px;color:#55544b}
+.opts{display:flex;gap:8px;padding:6px;border-top:3px solid var(--blue)!important}
+.seg{display:flex;flex:1;gap:4px}
+.seg button{flex:1;min-width:0;min-height:48px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.seg b{font-size:18px;letter-spacing:1px}
+.seg small{font-size:10px;color:var(--mute);text-align:center}
+
+/* panel bawah */
+#dock{height:42dvh;min-height:120px;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#grip{height:18px;display:grid;place-items:center;touch-action:none;cursor:ns-resize;flex:none}
+#grip::before{content:"";width:44px;height:4px;border-radius:2px;background:#c3c1b2}
+#tabs{display:flex;flex:none}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;padding:6px 4px;font-size:12px;color:var(--mute);background:#ebe9dc;border:0;border-right:1px solid var(--line);border-top:3px solid transparent;border-bottom:1px solid var(--line);border-radius:0}
+#tabs button:last-child{border-right:0}
+#tabs button.on{background:var(--panel);color:var(--ink);border-top-color:var(--selb);border-bottom-color:transparent}
+.pane{flex:1;min-height:0;overflow:auto;padding:10px 12px;-webkit-overflow-scrolling:touch}
+.split{display:grid;grid-template-columns:minmax(124px,40%) 1fr;gap:12px;align-items:start}
+.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toolgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;font-size:12px}
+.side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+#detail:empty{display:none}
+.cars label{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:var(--card)}
+.step button{border:0;border-radius:0;min-width:40px;min-height:36px;padding:0;background:transparent;font-size:18px}
+.step b{min-width:34px;text-align:center;font-variant-numeric:tabular-nums}
+.plan .lbl{color:var(--mute);font-size:12px}
+#plan{font-size:21px;font-variant-numeric:tabular-nums}
+#build{width:100%;margin-top:8px;background:#5b8a3a;border-color:#4a7430;color:#fff;font-weight:600}
+#build:disabled{background:#f8f7ef;color:var(--mute);border-color:var(--line)}
+
+/* tab Lini */
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:10px;margin-bottom:10px}
+.lhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.badge{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;flex:none}
+.ltitle{flex:1;min-width:0}.ltitle b{display:block;font-size:16px}.ltitle span{color:var(--mute);font-size:13px}
+.ib{width:42px;padding:0;display:grid;place-items:center}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #e3e1d3}
+.srow.now>span:first-child::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#3fae49;margin-right:7px}
+.srow.now>span:first-child{font-weight:600}
+.meta{color:var(--mute);font-size:12.5px;margin-top:6px}
+.warn{color:var(--red);font-size:12.5px;margin-top:4px}
+.empty{color:var(--mute);padding:8px 0}
+
+/* tab Keuangan */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.tile small{display:block;color:var(--mute);font-size:12px}
+.tile b{font-size:17px;font-variant-numeric:tabular-nums}
+.tile.neg b{color:var(--red)}.tile.pos b{color:var(--green)}
+
+/* penanda di peta */
+.pin{width:14px;height:14px;border-radius:2px;background:#fff;border:3px solid #1b1b1b}
+.pin.first,.pin.last{border-color:#6f9a3f}
 .term{width:9px;height:9px;border-radius:50%;background:#1d4ed8;border:2px solid #fff}
-.stop{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #333;pointer-events:none}
-.label{font-size:11px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
+.stop{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #222;pointer-events:none}
+.label{font-size:12px;font-weight:600;color:#2b2a25;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;pointer-events:none}
 .bus{width:30px;height:15px;pointer-events:none}
 </style></head><body>
-<header><b>Nusantara Transit</b><span id="money"></span><span id="clock"></span></header>
-<div id="wrap"><div id="map"></div>
- <div id="confirm" hidden><button id="yes">✓</button><button id="back">↶</button><button id="no">✕</button></div>
- <div id="note"></div></div>
-<footer>
- <div class="row"><button data-tab="alat" class="on">🔧 Alat</button><button data-tab="lini">〰️ Lini</button><button data-tab="uang">💰 Keuangan</button><select id="city"></select><button id="speed">1x</button></div>
- <section id="tab-alat">
-  <div class="tools">
-   <button data-tool="rail">🛤️ Rel</button><button data-tool="station">⭕ Stasiun</button><button data-tool="bus">🚌 Bus</button>
-   <button data-tool="halte">🚏 Halte</button><button data-tool="select">⬚ Pilih</button><button data-tool="erase">🗑️ Hapus</button>
+
+<header id="top">
+ <div class="fin">
+  <div class="r1"><b id="cityname">Jakarta</b><span id="money"></span></div>
+  <div class="meter"><div class="bar idle" id="bar"><i id="bar-g"></i><i id="bar-r"></i></div><span id="pct">0,0%</span></div>
+ </div>
+ <div class="time">
+  <div id="clock"></div>
+  <div class="ctl">
+   <button id="pause" aria-label="Jeda"><i data-i="pause"></i></button>
+   <button id="slow" aria-label="Lebih lambat"><i data-i="slow"></i></button>
+   <button id="speed" aria-label="Kecepatan">1x</button>
+   <button id="fast" aria-label="Lebih cepat"><i data-i="fast"></i></button>
   </div>
-  <div class="row" id="opt-rail">
-   <select id="level"><option value="1">+1 Layang</option><option value="0" selected>0 Darat</option><option value="-1">−1 Bawah tanah</option></select>
-   <select id="tracks"><option value="1">Jalur tunggal</option><option value="2" selected>Jalur ganda</option><option value="4">Dwiganda</option></select>
+ </div>
+</header>
+
+<div id="wrap" data-mode="select">
+ <div id="map"></div>
+ <div id="maptools">
+  <button id="home" aria-label="Ke pusat kota"><i data-i="target"></i></button>
+  <button id="find" aria-label="Pilih kota"><i data-i="search"></i></button>
+  <div id="citybox" hidden><select id="city" aria-label="Kota"></select></div>
+ </div>
+ <div id="confirm" hidden>
+  <button id="yes" aria-label="Bangun"><i data-i="check"></i></button>
+  <button id="back" aria-label="Urungkan"><i data-i="undo"></i></button>
+  <button id="no" aria-label="Batal"><i data-i="x"></i></button>
+ </div>
+ <div id="sheet">
+  <div id="note" class="card">
+   <div class="nt"><i class="sq"></i><b id="note-t"></b><button id="note-x" aria-label="Tutup">×</button></div>
+   <p id="note-b"></p>
   </div>
-  <div class="row" id="opt-cars"><span>Panjang kereta / peron</span><button id="less">−</button><b id="cars">6</b><button id="more">+</button><span>gerbong</span></div>
-  <div id="detail"></div>
+  <div id="opt-rail" class="card opts" hidden>
+   <div class="seg" data-for="level">
+    <button data-v="1"><b>+1</b><small>layang</small></button>
+    <button data-v="0" class="on"><b>0</b><small>darat</small></button>
+    <button data-v="-1"><b>−1</b><small>bawah tanah</small></button>
+   </div>
+   <div class="seg" data-for="tracks">
+    <button data-v="1"><b>|</b><small>tunggal</small></button>
+    <button data-v="2" class="on"><b>||</b><small>ganda</small></button>
+    <button data-v="4"><b>||||</b><small>dwiganda</small></button>
+   </div>
+   <select id="level" hidden><option value="1">+1 Layang</option><option value="0" selected>0 Darat</option><option value="-1">−1 Bawah tanah</option></select>
+   <select id="tracks" hidden><option value="1">Jalur tunggal</option><option value="2" selected>Jalur ganda</option><option value="4">Dwiganda</option></select>
+  </div>
+ </div>
+</div>
+
+<footer id="dock">
+ <div id="grip" aria-label="Geser untuk mengubah ukuran panel"></div>
+ <nav id="tabs">
+  <button data-tab="alat" class="on"><i data-i="wrench"></i>Alat</button>
+  <button data-tab="lini"><i data-i="lines"></i>Lini</button>
+  <button data-tab="uang"><i data-i="chart"></i>Keuangan</button>
+ </nav>
+ <section id="tab-alat" class="pane split">
+  <div class="toolgrid">
+   <button data-tool="rail"><i data-i="rail"></i>Rel</button>
+   <button data-tool="station"><i data-i="station"></i>Stasiun</button>
+   <button data-tool="bus"><i data-i="bus"></i>Bus</button>
+   <button data-tool="halte"><i data-i="halte"></i>Halte</button>
+   <button data-tool="select"><i data-i="select"></i>Pilih</button>
+   <button data-tool="erase"><i data-i="trash"></i>Hapus</button>
+  </div>
+  <div class="side">
+   <div id="detail" class="box"></div>
+   <div id="opt-cars" class="cars" hidden>
+    <label>Panjang kereta / peron</label>
+    <div class="step"><button id="less" aria-label="Kurangi gerbong">−</button><b id="cars">6</b><button id="more" aria-label="Tambah gerbong">+</button></div>
+    <span> gerbong</span>
+   </div>
+   <div class="plan box">
+    <div class="lbl">Rencana</div>
+    <div id="plan">Rp 0</div>
+    <button id="build" disabled>Bangun rencana</button>
+   </div>
+  </div>
  </section>
- <section id="tab-lini" hidden><div id="lines"></div></section>
- <section id="tab-uang" hidden><div id="finance"></div></section>
+ <section id="tab-lini" class="pane" hidden><div id="lines"></div></section>
+ <section id="tab-uang" class="pane" hidden><div id="finance"></div></section>
 </footer>
 <script>
 // status pemuatan: hanya lapisan di atas peta, peta tidak pernah dihapus
@@ -52,7 +214,7 @@ function mapStatus(text) {
   if (!text) return el && el.remove();
   if (!el) {
     el = document.createElement('div'); el.id = 'map-status';
-    el.style.cssText = 'position:fixed;top:48px;left:10px;right:10px;z-index:9;padding:8px;background:#fff;border:1px solid #ccc;border-radius:8px;text-align:center;pointer-events:none';
+    el.style.cssText = 'position:fixed;top:calc(96px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:9;padding:8px;background:#fff;border:1px solid #ccc;border-radius:8px;text-align:center;pointer-events:none';
     document.body.appendChild(el);
   }
   el.textContent = text;
@@ -77,7 +239,33 @@ const CITIES = [
  ['Malang',112.6320,-7.9780],['Denpasar',115.2160,-8.6560],['Bandar Lampung',105.2660,-5.4290],['Palembang',104.7560,-2.9900]];
 const COLORS = ['#d1203f','#1d77d3','#f2a900','#168a46','#8a3fb0','#e8641b'];
 const $ = id => document.getElementById(id);
-const rp = v => (v < 0 ? '−' : '') + 'Rp ' + ((a) => a >= 1e12 ? (a/1e12).toFixed(2)+' T' : a >= 1e9 ? (a/1e9).toFixed(1)+' M' : a >= 1e6 ? (a/1e6).toFixed(1)+' Jt' : Math.round(a/1e3)+' Rb')(Math.abs(v));
+const ICONS = {
+  rail: '<path d="M8 3l-3 18M16 3l3 18M6.5 8h11M5.8 13h12.4M5.2 18h13.6"/>',
+  station: '<circle cx="12" cy="12" r="3.5"/><path d="M2 12h6.5M15.5 12H22"/>',
+  bus: '<rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 11h14M8 21v-3M16 21v-3"/><circle cx="9" cy="14.5" r=".8"/><circle cx="15" cy="14.5" r=".8"/>',
+  halte: '<path d="M7 21V3M7 4h11l-2.5 3.5L18 11H7"/>',
+  select: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M10 10l3 8 1.6-3.2L18 13.2z"/>',
+  trash: '<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
+  wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  lines: '<circle cx="5" cy="18" r="2.2"/><circle cx="11" cy="8" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.2 16.2L9.8 9.8M12.9 9l4.4 4.3"/>',
+  chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  search: '<circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/>',
+  target: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/>',
+  pause: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3"/>',
+  play: '<path d="M8 5l11 7-11 7z" fill="currentColor"/>',
+  slow: '<path d="M11 5L3 12l8 7zM21 5l-8 7 8 7z" fill="currentColor"/>',
+  fast: '<path d="M13 5l8 7-8 7zM3 5l8 7-8 7z" fill="currentColor"/>'
+};
+function paintIcons(root = document) {
+  root.querySelectorAll('[data-i]').forEach(e => {
+    e.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[e.dataset.i] || ''}</svg>`;
+  });
+}
+paintIcons();
+const rp = v => (v < 0 ? '−' : '') + 'Rp ' + ((a) => a >= 1e12 ? (a/1e12).toFixed(2)+' T' : a >= 1e9 ? (a/1e9).toFixed(1)+' M' : a >= 1e6 ? (a/1e6).toFixed(1)+' Jt' : Math.round(a/1e3)+' Rb')(Math.abs(v)).replace('.', ',');
 const PERIODS = ['Sibuk','Sedang','Rendah'];
 const CAR_M = 20;   // panjang satu gerbong (meter)
 
@@ -94,7 +282,7 @@ const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(
 let tool = 'select', points = [], legs = [], pins = [], pending = null, busy = false, token = 0, cars = 6, speed = 1, picked = null;
 
 const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [106.85, -6.22], zoom: 12 });
-map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
 const km = (a, b) => { const r = Math.PI/180; return Math.hypot((b[0]-a[0])*r*Math.cos((a[1]+b[1])*r/2), (b[1]-a[1])*r) * 6371; };
 const length = c => c.reduce((s, p, i) => i ? s + km(c[i-1], p) : 0, 0);
@@ -139,7 +327,7 @@ const setData = (id, f) => map.getSource(id)?.setData(collection(f));
 
 function redraw() {
   const f = save.lines.map(l => feature(l.coords, { color: l.color, tracks: l.kind === 'rail' ? l.tracks : 1, level: l.level }));
-  if (draft().length > 1) f.push(feature(draft(), { color: '#d1203f', tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0 }));
+  if (draft().length > 1) f.push(feature(draft(), { color: '#3b82d6', tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0 }));
   setData('routes', f);
   const st = save.stops.filter(s => s.kind === 'rail');
   if (pending && pending.kind === 'rail') st.push(pending);
@@ -151,7 +339,7 @@ function drawStops() {
   stopMarkers.splice(0).forEach(m => m.remove());
   [...save.stops, ...(pending ? [pending] : [])].forEach(s => {
     const dot = document.createElement('div'); dot.className = 'stop';
-    if (s === pending) dot.style.borderColor = '#d1203f';
+    if (s === pending) dot.style.borderColor = '#3b82d6';
     const label = document.createElement('div'); label.className = 'label'; label.textContent = s.name;
     stopMarkers.push(new maplibregl.Marker({ element: dot }).setLngLat(s.pos).addTo(map),
       new maplibregl.Marker({ element: label, anchor: 'left', offset: [10, 0] }).setLngLat(s.pos).addTo(map));
@@ -182,27 +370,33 @@ function planCost() {
   return d * 40e9 * { '1': 1, '2': 1.7, '4': 3.2 }[$('tracks').value] * { '1': 2.2, '0': 1, '-1': 4 }[$('level').value];
 }
 const HINT = {
-  rail: 'Ketuk peta untuk memasang rel. Geser kotak merah untuk membelokkan.', bus: 'Ketuk peta untuk menggambar lini bus di jalan.',
+  rail: 'Ketuk peta untuk memasang rel. Geser kotak di rel untuk membelokkan.', bus: 'Ketuk peta untuk menggambar lini bus di jalan.',
   station: 'Ketuk di rel untuk menaruh stasiun.', halte: 'Ketuk di jalan untuk menaruh halte.',
   select: 'Ketuk lini atau stasiun untuk melihat detailnya.', erase: 'Ketuk lini atau stasiun yang mau dibongkar.'
 };
+const TITLE = { rail: 'Memasang rel', bus: 'Menggambar lini bus', station: 'Menaruh stasiun', halte: 'Menaruh halte', select: 'Memilih', erase: 'Membongkar' };
 function refresh(msg) {
   const plan = pending || points.length;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
   $('opt-rail').hidden = tool !== 'rail';
   $('opt-cars').hidden = tool !== 'rail' && tool !== 'station';
   $('confirm').hidden = !plan;
-  $('yes').disabled = busy || !(pending || legs.length);
+  const cant = busy || !(pending || legs.length);
+  $('yes').disabled = cant; $('build').disabled = cant;
   $('back').disabled = busy;
+  $('wrap').dataset.mode = tool;
+  $('note-t').textContent = TITLE[tool];
+  $('note').hidden = false;
+  $('plan').textContent = plan ? rp(planCost()) : 'Rp 0';
   const loose = legs.filter(l => !l.snapped).length;
-  $('note').textContent = msg || (busy ? 'Mencari jalur…' : pending ? `${pending.name} • biaya ${rp(planCost())} • tekan ✓ untuk membangun`
+  $('note-b').textContent = msg || (busy ? 'Mencari jalur…' : pending ? `${pending.name} • biaya ${rp(planCost())} • tekan ✓ untuk membangun`
     : points.length ? `${points.length} titik • ${length(draft()).toFixed(1)} km • biaya ${rp(planCost())}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus` : '') : HINT[tool]);
 }
 
 function drawPins() {
   pins.splice(0).forEach(p => p.remove());
   pins = points.map((pt, i) => {
-    const el = document.createElement('div'); el.className = 'pin';
+    const el = document.createElement('div'); el.className = 'pin' + (i === 0 ? ' first' : '') + (i > 0 && i === points.length - 1 ? ' last' : '');
     const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(pt).addTo(map);
     m.on('dragend', async () => {
       if (busy) return drawPins();
@@ -290,22 +484,36 @@ const demandAt = p => CITIES.reduce((m, c) => Math.max(m, (['Jakarta','Surabaya'
 const fleetNow = l => Math.min(l.sched[period()], l.kind === 'rail' && l.tracks === 1 ? 2 : 30);
 
 function listLines() {
-  $('lines').innerHTML = save.lines.length ? '' : 'Belum ada lini.';
+  const box = $('lines');
+  box.innerHTML = save.lines.length ? '' : '<p class="empty">Belum ada lini. Gambar rel atau bus di tab Alat.</p>';
   save.lines.forEach(l => {
-    const stops = stopsOf(l), row = document.createElement('div'); row.className = 'line';
-    row.innerHTML = `<i class="dot" style="background:${l.color}"></i><span>Lini ${l.id} • ${l.kind === 'rail' ? '🚆' : '🚌'} ${l.km.toFixed(1)} km</span><button data-a="see">Lihat</button>`
-      + PERIODS.map((p, i) => `<div>${i === period() ? '● ' : ''}${p} <button data-p="${i}" data-d="-1">−</button> <b>${l.sched[i]}</b> <button data-p="${i}" data-d="1">+</button></div>`).join('')
-      + (l.kind === 'rail' ? `<div>Gerbong <button data-c="-1">−</button> <b>${l.cars}</b> <button data-c="1">+</button></div>` : '') + '<small></small>';
-    const short = l.kind === 'rail' && stops.some(s => s.cars < l.cars);
-    row.querySelector('small').textContent = (stops.length < 2 ? '⚠️ Butuh minimal 2 perhentian agar ada penumpang. ' : `Perhentian: ${stops.map(s => s.name).join(', ')}. `)
-      + (short ? '⚠️ Ada peron lebih pendek dari kereta. ' : '') + (l.kind === 'rail' && l.tracks === 1 ? 'Jalur tunggal: maksimal 2 kereta. ' : '') + `Penumpang ${Math.round(l.pax)} • hasil ${rp(l.earned)}`;
+    const rail = l.kind === 'rail', stops = stopsOf(l), row = document.createElement('div'); row.className = 'lcard';
+    const short = rail && stops.some(s => s.cars < l.cars);
+    const warns = [];
+    if (stops.length < 2) warns.push('Butuh minimal 2 perhentian agar ada penumpang.');
+    if (short) warns.push('Ada peron lebih pendek dari kereta.');
+    if (rail && l.tracks === 1) warns.push('Jalur tunggal: maksimal 2 kereta.');
+    row.innerHTML = `<div class="lhead"><span class="badge" style="background:${l.color}">${l.id}</span>`
+      + `<div class="ltitle"><b>Lini ${l.id}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div>`
+      + `<button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
+      + PERIODS.map((p, i) => `<div class="srow${i === period() ? ' now' : ''}"><span>${p}</span><span class="step"><button data-p="${i}" data-d="-1">−</button><b>${l.sched[i]}</b><button data-p="${i}" data-d="1">+</button></span></div>`).join('')
+      + (rail ? `<div class="srow"><span>Gerbong</span><span class="step"><button data-c="-1">−</button><b>${l.cars}</b><button data-c="1">+</button></span></div>` : '')
+      + `<p class="meta">${stops.length >= 2 ? 'Perhentian: ' + stops.map(s => s.name).join(', ') + '. ' : ''}Penumpang ${Math.round(l.pax)} • hasil ${rp(l.earned)}</p>`
+      + warns.map(w => `<p class="warn">⚠️ ${w}</p>`).join('');
     row.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const i = +b.dataset.p; l.sched[i] = Math.max(0, Math.min(30, l.sched[i] + +b.dataset.d)); persist(); listLines(); });
     row.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { l.cars = Math.max(2, Math.min(14, l.cars + +b.dataset.c)); persist(); listLines(); });
     row.querySelector('[data-a=see]').onclick = () => map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 });
-    $('lines').appendChild(row);
+    box.appendChild(row);
   });
-  const d = save.today;
-  $('finance').textContent = `Hari ini: ${Math.round(d.pax)} penumpang • tiket ${rp(d.income)} • operasi ${rp(d.cost)} • waktu ${PERIODS[period()].toLowerCase()}`;
+  paintIcons(box);
+  const d = save.today, profit = d.income - d.cost;
+  $('finance').innerHTML = '<div class="tiles">'
+    + `<div class="tile"><small>Kas</small><b>${rp(save.money)}</b></div>`
+    + `<div class="tile"><small>Waktu</small><b>${PERIODS[period()]}</b></div>`
+    + `<div class="tile"><small>Penumpang hari ini</small><b>${Math.round(d.pax).toLocaleString('id-ID')}</b></div>`
+    + `<div class="tile ${profit < 0 ? 'neg' : profit > 0 ? 'pos' : ''}"><small>Laba hari ini</small><b>${rp(profit)}</b></div>`
+    + `<div class="tile"><small>Tiket</small><b>${rp(d.income)}</b></div>`
+    + `<div class="tile"><small>Biaya operasi</small><b>${rp(d.cost)}</b></div></div>`;
 }
 
 function finishTrip(l) {
@@ -374,7 +582,10 @@ function tick(now) {
     lastPeriod = period();
     const m = Math.floor(save.minute);
     $('money').textContent = rp(save.money);
-    $('clock').textContent = `Hari ${Math.floor(m/1440)+1} • ${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+    const dt = new Date(2026, 0, 1 + Math.floor(m / 1440)), t = save.today, tot = t.income + t.cost, pr = (t.income - t.cost) / Math.max(t.cost, 1) * 100;
+    $('clock').innerHTML = `<b>${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}</b><span>${dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
+    $('bar').classList.toggle('idle', !tot); $('bar-g').style.width = tot ? (t.income / tot * 100) + '%' : '50%';
+    $('pct').textContent = pr.toFixed(1).replace('.', ',') + '%'; $('pct').className = !tot ? '' : pr < 0 ? 'neg' : 'pos';
   }
   requestAnimationFrame(tick);
 }
@@ -385,7 +596,7 @@ CITIES.forEach(([name, lng, lat], i) => {
   const el = document.createElement('div'); el.className = 'term';
   new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
 });
-$('city').onchange = e => { const c = CITIES[e.target.value]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); };
+$('city').onchange = e => { const c = CITIES[e.target.value]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); $('cityname').textContent = c[0]; $('citybox').hidden = true; };
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   ['alat','lini','uang'].forEach(n => { $('tab-'+n).hidden = n !== b.dataset.tab; document.querySelector(`[data-tab=${n}]`).classList.toggle('on', n === b.dataset.tab); });
@@ -394,7 +605,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
 const setCars = d => { cars = Math.max(2, Math.min(14, cars + d)); $('cars').textContent = cars; if (pending) pending.cars = cars; redraw(); refresh(); };
 $('less').onclick = () => setCars(-1); $('more').onclick = () => setCars(1);
 $('level').onchange = $('tracks').onchange = () => { redraw(); refresh(); };
-$('speed').onclick = () => { speed = speed === 1 ? 3 : speed === 3 ? 0 : 1; $('speed').textContent = speed ? speed + 'x' : '⏸'; };
+
 $('yes').onclick = confirmPlan; $('back').onclick = undo; $('no').onclick = () => { clearPlan(); refresh(); };
 map.on('error', e => noteError(e.error && e.error.message));
 map.on('click', e => tap([e.lngLat.lng, e.lngLat.lat]));
@@ -417,6 +628,44 @@ map.on('load', () => {
   map.addLayer({ id: 'train-body', type: 'line', source: 'trains', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get','color'], 'line-width': 6 } });
   redraw();
 });
+// kecepatan waktu
+const SPEEDS = [1, 3, 8]; let speedIx = 0, paused = false;
+function applySpeed() {
+  speed = paused ? 0 : SPEEDS[speedIx];
+  $('speed').textContent = SPEEDS[speedIx] + 'x';
+  $('pause').classList.toggle('on', paused);
+  $('pause').firstElementChild.dataset.i = paused ? 'play' : 'pause'; paintIcons($('pause'));
+}
+$('pause').onclick = () => { paused = !paused; applySpeed(); };
+$('slow').onclick = () => { paused = false; speedIx = Math.max(0, speedIx - 1); applySpeed(); };
+$('fast').onclick = () => { paused = false; speedIx = Math.min(SPEEDS.length - 1, speedIx + 1); applySpeed(); };
+$('speed').onclick = () => { paused = false; speedIx = (speedIx + 1) % SPEEDS.length; applySpeed(); };
+
+// tombol segmen (level & jumlah jalur) mengendalikan <select> tersembunyi
+document.querySelectorAll('.seg').forEach(g => {
+  const sel = $(g.dataset.for);
+  g.querySelectorAll('button').forEach(b => b.onclick = () => {
+    sel.value = b.dataset.v;
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    sel.dispatchEvent(new Event('change'));
+  });
+});
+$('build').onclick = confirmPlan;
+$('note-x').onclick = () => { $('note').hidden = true; };
+$('home').onclick = () => { const c = CITIES[$('city').value || 0]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); };
+$('find').onclick = () => { $('citybox').hidden = !$('citybox').hidden; };
+
+// geser pegangan untuk mengubah tinggi panel bawah
+let dragY = null, dragH = 0;
+$('grip').addEventListener('pointerdown', e => { dragY = e.clientY; dragH = $('dock').offsetHeight; $('grip').setPointerCapture(e.pointerId); });
+$('grip').addEventListener('pointermove', e => {
+  if (dragY === null) return;
+  $('dock').style.height = Math.max(120, Math.min(innerHeight * 0.75, dragH + dragY - e.clientY)) + 'px';
+  map.resize();
+});
+$('grip').addEventListener('pointerup', () => { dragY = null; map.resize(); });
+
+paintIcons();
 drawStops(); setTool('select'); listLines(); requestAnimationFrame(tick);
 </script>
 </body></html>
