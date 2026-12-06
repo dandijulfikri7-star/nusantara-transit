@@ -183,6 +183,7 @@ button:disabled{opacity:.4}
 .rr:first-child::before{top:50%}.rr:last-child::before{bottom:50%}
 .rr.px::before{opacity:.35}
 .rd .wn{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
+#guide{padding:8px 10px;border-left:4px solid #5b8a3a!important}#guide p{margin:2px 0 6px}#guide button{min-height:34px}
 </style></head><body>
 
 <header id="top">
@@ -216,6 +217,7 @@ button:disabled{opacity:.4}
   <button id="no" aria-label="Batal"><i data-i="x"></i></button>
  </div>
  <div id="sheet">
+  <div id="guide" class="card" hidden></div>
   <div id="note" class="card">
    <div class="nt"><i class="sq"></i><b id="note-t"></b><button id="note-x" aria-label="Tutup">×</button></div>
    <p id="note-b"></p>
@@ -358,6 +360,12 @@ save.ledger = save.ledger || []; save.loan = save.loan || 0; save.ach = save.ach
 save.cfg = Object.assign({ fare: { base: 3000, km: 500, fast: 1.35, bus: 0.9 }, sort: 'id', shape: { rail: 'bulat', bus: 'kotak' }, day: 'rata', size: 100, op: 65, detail: 26, color: 'lapisan' }, save.cfg);
 save.stops.forEach(s => { s.type = s.type || 0; s.up = s.up || {}; s.wait = s.wait || {}; s.level = s.level || 0; });
 save.rails.forEach(r => { r.level = r.level || 0; r.a = r.a ?? r.level; r.b = r.b ?? r.level; });
+const REGIONS = [
+  ['jabo', 'Jabodetabek', ['Jakarta','Tangerang','Bekasi','Bogor'], 0], ['banten', 'Banten', ['Cilegon'], 1.5e12], ['bdg', 'Bandung Raya', ['Bandung'], 1.5e12],
+  ['pri', 'Priangan & Cirebon', ['Tasikmalaya','Cirebon'], 2e12], ['jateng', 'Jateng & DIY', ['Semarang','Yogyakarta','Surakarta'], 2.5e12], ['jatim', 'Jawa Timur', ['Surabaya','Malang'], 2.5e12],
+  ['bali', 'Bali', ['Denpasar'], 3e12], ['lamp', 'Lampung', ['Bandar Lampung'], 3e12], ['sumsel', 'Sumatra Selatan', ['Palembang'], 3e12]];
+const R_KM = 55;
+save.open = save.open || ['jabo']; save.mode = save.mode || 'normal'; save.guide = save.guide || { off: false };
 const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(save, (k, v) => k === 'edges' || k === 'cross' ? undefined : v)); } catch (e) {} };
 
 let tool = 'select', points = [], legs = [], pins = [], pending = null, busy = false, token = 0, cars = 6, speed = 1, picked = null;
@@ -545,6 +553,7 @@ async function tap(pt) {
       const on = save.rails.map(l => nearest(pt, l.coords)).sort((a, b) => a.d - b.d)[0];
       if (on && on.d < Math.max(0.05, metersPerPixel() * 16 / 1000)) q = on.q;
     }
+    if (!isOpen(q)) return refresh('Wilayah ini masih terkunci. Buka lewat tab Keuangan → Wilayah.');
     points.push(q); drawPins();
     return points.length > 1 ? rebuild([points.length-2]) : refresh();
   }
@@ -553,6 +562,7 @@ async function tap(pt) {
     const on = (kind === 'rail' ? save.rails : save.lines.filter(l => l.kind === 'bus')).map(l => nearest(pt, l.coords)).sort((a, b) => a.d-b.d)[0];
     if (!on || on.d > Math.max(0.15, metersPerPixel() * 24 / 1000))
       return refresh(kind === 'rail' ? 'Stasiun harus di atas rel. Bangun rel dulu.' : 'Halte harus di lini bus. Gambar lini bus dulu.');
+    if (!isOpen(on.q)) return refresh('Wilayah ini masih terkunci. Buka lewat tab Keuangan → Wilayah.');
     const name = await ask('Nama:', (kind === 'rail' ? 'Stasiun ' : 'Halte ') + (save.stops.length+1));
     if (!name) return;
     const level = kind === 'rail' ? levelAt(save.rails.map(r => [nearest(on.q, r.coords).d, r]).sort((a, b) => a[0] - b[0])[0][1], on.q) : 0;
@@ -603,10 +613,12 @@ const PALETTE = ['#d1203f','#1d77d3','#f2a900','#168a46','#8a3fb0','#e8641b','#0
 const lname = l => l.name || 'Lini ' + l.id;
 const stopById = id => save.stops.find(s => s.id === id);
 const stopsOf = l => l.kind === 'rail' ? l.stops.map(stopById).filter(Boolean) : save.stops.filter(s => s.kind === 'bus' && nearest(s.pos, l.coords).d < 0.3).sort((a, b) => nearest(a.pos, l.coords).at - nearest(b.pos, l.coords).at);
-const servedOf = l => stopsOf(l).filter(s => !l.skip.includes(s.id));
+const servedOf = l => stopsOf(l).filter(s => !l.skip.includes(s.id) && !(l.svc === 'peluru' && s.type < 2));
 const expOf = l => { const s = servedOf(l); if (l.exp) return s.filter(x => l.exp.includes(x.id)); return s.length ? [...new Set([s[0], s[s.length - 1]])] : []; };
 const posOn = (l, s) => l.kind === 'rail' ? (l.at && l.at[s.id]) || 0 : nearest(s.pos, l.coords).at;
-const speedOf = (l, fast) => l.kind === 'bus' ? 25 : fast ? 90 : 60;
+const SVC = { kereta: { n: 'Kereta', v: 60, vf: 90, cost: 1, fare: 1, min: 2, max: 14 }, trem: { n: 'Trem', v: 30, vf: 30, cost: 0.45, fare: 0.7, min: 1, max: 3 }, peluru: { n: 'Kereta peluru', v: 250, vf: 250, cost: 2.2, fare: 2.6, min: 4, max: 10 } };
+const svcOf = l => SVC[l.svc || 'kereta'];
+const speedOf = (l, fast) => { if (l.kind === 'bus') return 25; const v = fast ? svcOf(l).vf : svcOf(l).v; return l.svc === 'peluru' && l.tracks < 2 ? Math.min(v, 120) : v; };
 const tripKm = l => l.loop ? l.km : 2 * l.km;
 function tripStops(l, fast) {
   const out = (fast ? expOf(l) : servedOf(l)).map(s => ({ s, d: posOn(l, s), u: posOn(l, s) })).sort((a, b) => a.d - b.d);
@@ -678,7 +690,7 @@ function buildNet() {
   return net = { next, dest };
 }
 const waiting = s => Object.values(s.wait || {}).reduce((a, b) => a + b, 0);
-const fareOf = (l, dist, fast) => { const f = save.cfg.fare; return (f.base + dist * f.km) * (l.kind === 'bus' ? f.bus : fast ? f.fast : 1); };
+const fareOf = (l, dist, fast) => { const f = save.cfg.fare; return (f.base + dist * f.km) * (l.kind === 'bus' ? f.bus : fast ? f.fast : 1) * (l.kind === 'rail' ? svcOf(l).fare : 1); };
 const fareDemand = () => { const f = save.cfg.fare; return Math.min(1.6, Math.max(0.25, Math.pow(4000 / (f.base + 10 * f.km), 0.6))); };
 function spawnPax(min) {
   const N = buildNet();
@@ -790,7 +802,7 @@ function step(dt) {
       if (blocked) { x.wait += dt; l.delay += dt; if (x.wait > 15) { x.ghost = 0.5; x.wait = 0; } continue; }   // pengaman agar tidak macet selamanya
       x.wait = 0; if (sec) { x.hold = sec; holds.add(x); }
       x.u += go;
-      const cost = go * (l.kind === 'bus' ? 9000 : 9000 * l.cars * (x.fast ? 1.3 : 1));
+      const cost = go * (l.kind === 'bus' ? 9000 : 9000 * l.cars * (x.fast ? 1.3 : 1) * svcOf(l).cost);
       save.money -= cost; l.earned -= cost; save.today.cost += cost;
       bodyKeys(l, x).forEach(k => occ.set(k, x));
       if (arrive) { serve(l, x, ts); x.next++; }
@@ -823,6 +835,36 @@ function drawVehicles() {
   setData('trains', cars);
 }
 
+const cityPos = n => { const c = CITIES.find(x => x[0] === n); return [c[1], c[2]]; };
+const regionOf = p => REGIONS.find(r => r[2].some(n => km(p, cityPos(n)) < R_KM));
+const isOpen = p => { if (save.mode === 'sandbox') return true; const r = regionOf(p); return !r || save.open.includes(r[0]); };
+function ring(c, r) { const k = Math.cos(c[1] * Math.PI / 180); return Array.from({ length: 49 }, (_, i) => { const a = i / 48 * 2 * Math.PI; return [c[0] + Math.sin(a) * r / 111.32 / k, c[1] + Math.cos(a) * r / 110.54]; }); }
+function drawLocked() {
+  if (!map.getSource('locked')) return;
+  const f = [];
+  if (save.mode !== 'sandbox') REGIONS.filter(r => !save.open.includes(r[0])).forEach(r => r[2].forEach(n => f.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring(cityPos(n), R_KM)] } })));
+  map.getSource('locked').setData({ type: 'FeatureCollection', features: f });
+}
+// wilayah yang sudah berisi bangunan otomatis terbuka (simpanan lama)
+[...save.stops.map(x => x.pos), ...save.rails.map(r => r.coords[0])].forEach(p => { const r = regionOf(p); if (r && !save.open.includes(r[0])) save.open.push(r[0]); });
+const regionsHtml = () => '<div class="box"><b>Wilayah</b><p class="meta">Bangun di wilayah yang sudah dibuka. Wilayah berbayar terlihat berwarna abu-abu di peta.</p>' + REGIONS.map(r => { const open = save.open.includes(r[0]) || save.mode === 'sandbox'; return `<div class="srow"><span>${r[1]}</span>${open ? '<span>✓ terbuka</span>' : `<button data-open="${r[0]}">Buka ${rp(r[3])}</button>`}</div>`; }).join('') + '</div>';
+
+// --- panduan pemula ---
+const GUIDE = [
+  ['Pilih Rel di bar bawah, ketuk peta untuk menarik rel, lalu tekan ✓.', () => save.rails.length > 0],
+  ['Pilih Stasiun dan taruh minimal 2 stasiun di atas rel (ketuk, beri nama, tekan ✓).', () => save.stops.filter(x => x.kind === 'rail').length >= 2],
+  ['Buka tab Lini → Lini baru. Ketuk stasiun secara berurutan di peta, lalu Selesai.', () => save.lines.some(l => l.kind === 'rail' && runnable(l))],
+  ['Mantap! Lihat penumpang di tab Rute, atur tarif di Keuangan, dan jadwal di tab Lini.', () => (save.total || 0) >= 200]];
+function checkGuide() {
+  const g = save.guide, el = $('guide');
+  if (g.off || g.step >= GUIDE.length) { el.hidden = true; return; }
+  g.step = g.step || 0;
+  while (g.step < GUIDE.length && GUIDE[g.step][1]()) g.step++;
+  if (g.step >= GUIDE.length) { g.off = true; el.hidden = true; $('toast').textContent = '🎓 Panduan selesai'; $('toast').hidden = false; setTimeout(() => $('toast').hidden = true, 3500); return; }
+  el.hidden = false; el.innerHTML = `<b>Panduan ${g.step + 1}/${GUIDE.length}</b><p>${GUIDE[g.step][0]}</p><button id="gskip">Lewati</button>`;
+  $('gskip').onclick = () => { g.off = true; persist(); el.hidden = true; };
+}
+
 let last = performance.now(), ui = 0, skip = 0, owed = 0;
 function tick(now) {
   owed += Math.min(0.1, (now - last) / 1000) * speed; last = now;
@@ -831,7 +873,7 @@ function tick(now) {
     followPt = null; drawVehicles(); if (followPt) map.jumpTo({ center: followPt });
   }
   if (now - ui > 1000) {
-    ui = now; persist(); hud(); updateLive(); checkAch();
+    ui = now; persist(); hud(); updateLive(); checkAch(); checkGuide();
   }
   requestAnimationFrame(tick);
 }
@@ -839,7 +881,8 @@ let finAt = 0;
 function hud() {
   if (!$('tab-uang').hidden && performance.now() - finAt > 5000 && !document.activeElement?.closest('#finance')) { finAt = performance.now(); finance(); }
   const m = Math.floor(save.minute), dt = new Date(2026, 0, 1 + Math.floor(m / 1440)), t = save.today, tot = t.income + t.cost, pr = (t.income - t.cost) / Math.max(t.cost, 1) * 100;
-  $('money').textContent = rp(save.money);
+  if (save.mode === 'sandbox') save.money = 1e15;
+  $('money').textContent = save.mode === 'sandbox' ? 'Sandbox ∞' : rp(save.money);
   $('clock').innerHTML = `<b>${hhmm(m)}</b><span>${dt.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
   $('bar').classList.toggle('idle', !tot); $('bar-g').style.width = tot ? (t.income / tot * 100) + '%' : '50%';
   $('pct').textContent = pr.toFixed(1).replace('.', ',') + '%'; $('pct').className = !tot ? '' : pr < 0 ? 'neg' : 'pos';
@@ -880,11 +923,15 @@ function finance() {
     .map(([a, b, c]) => `<div class="tile ${c || ''}"><small>${a}</small><b>${b}</b></div>`).join('') + '</div>'
     + '<div class="box">' + chart() + '</div>'
     + `<div class="box"><b>Tarif</b>${step('base', 'Tarif dasar', rp(f.base))}${step('km', 'Per km', rp(f.km))}${step('fast', 'Pengali kereta cepat', '×' + f.fast.toFixed(2))}${step('bus', 'Pengali bus', '×' + f.bus.toFixed(2))}<p class="meta">Tarif mahal mengurangi peminat (sekarang ${Math.round(fareDemand() * 100)}% dari normal).</p></div>`
-    + `<div class="box"><b>Pinjaman</b><p class="meta">Bunga 0,2% per hari dari sisa utang.</p><div class="row2"><button id="loan+">Pinjam Rp 100 M</button><button id="loan-">Bayar Rp 100 M</button></div></div>`
+    + regionsHtml() + `<div class="box"><b>Pinjaman</b><p class="meta">Bunga 0,2% per hari dari sisa utang.</p><div class="row2"><button id="loan+">Pinjam Rp 100 M</button><button id="loan-">Bayar Rp 100 M</button></div></div>`
     + `<div class="box"><b>Pencapaian</b>${ACH.map(([k, t, steps]) => `<div class="srow"><span>${t}</span><span>${steps.map(n => v[k] >= n ? '🏆' : '○').join(' ')} <small>${num(v[k])} / ${num(steps.find(n => v[k] < n) || steps[3])}</small></span></div>`).join('')}</div>`;
   $('finance').querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
     const k = b.dataset.f, dd = +b.dataset.d, st = { base: 500, km: 100, fast: 0.05, bus: 0.05 }[k];
     f[k] = Math.max(k === 'base' || k === 'km' ? 0 : 0.5, Math.round((f[k] + dd * st) * 100) / 100); persist(); finance();
+  });
+  $('finance').querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
+    const r = REGIONS.find(x => x[0] === b.dataset.open); if (save.money < r[3]) return $('toast').textContent = 'Kas tidak cukup untuk membuka ' + r[1], $('toast').hidden = false, setTimeout(() => $('toast').hidden = true, 2500);
+    save.money -= r[3]; save.open.push(r[0]); persist(); drawLocked(); finance();
   });
   $('loan+').onclick = () => { save.loan += 1e11; save.money += 1e11; persist(); finance(); };
   $('loan-').onclick = () => { const p = Math.min(1e11, save.loan, save.money); save.loan -= p; save.money -= p; persist(); finance(); };
@@ -892,6 +939,8 @@ function finance() {
 // --- daftar lini & jadwal ---
 let dayTab = 'wd', showTable = false;
 const shapeOf = kind => save.cfg.shape[kind];
+const lshape = l => l.shape || save.cfg.shape[l.kind];
+const SHAPES = ['bulat', 'kotak', 'belah', 'cincin'];
 function listLines() {
   const box = $('lines');
   box.innerHTML = '<button class="newline" id="newline">＋ Lini baru</button>' + (save.lines.length ? '' : '<p class="empty">Belum ada lini. Bangun rel dan stasiun, lalu buat lini baru.</p>');
@@ -903,15 +952,16 @@ function listLines() {
   order.forEach(l => {
     const rail = l.kind === 'rail', all = stopsOf(l), stops = servedOf(l), open = l.id === focusLine, row = document.createElement('div');
     row.className = 'lcard' + (open ? ' sel' : '');
-    let h = `<div class="lhead"><span class="badge sh-${shapeOf(l.kind)}" style="--c:${l.color}"><i>${l.id}</i></span><div class="ltitle"><b>${lname(l)}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div><button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
+    let h = `<div class="lhead"><span class="badge sh-${lshape(l)}" style="--c:${l.color}"><i>${l.id}</i></span><div class="ltitle"><b>${lname(l)}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div><button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
       + `<p class="meta" data-live="${l.id}">${liveText(l)}</p>`
       + (l.broken ? '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel (cek tingkat/percabangan).</p>' : '')
       + (stops.length < 2 ? '<p class="warn">⚠️ Butuh minimal 2 perhentian.</p>' : '')
+      + (l.svc === 'peluru' ? '<p class="meta">Kereta peluru hanya berhenti di stasiun Besar/Hub' + (l.tracks < 2 ? ' dan melaju maks 120 km/j di jalur tunggal (butuh jalur ganda untuk 250).' : '.') + '</p>' : l.svc === 'trem' ? '<p class="meta">Trem: pelan (30 km/j), murah, maksimal 3 gerbong.</p>' : '')
       + (rail && stops.some(s => s.cars < l.cars) ? '<p class="warn">⚠️ Ada peron lebih pendek dari kereta (kapasitas berkurang).</p>' : '')
       + `<button class="wide" data-a="open">${open ? 'Tutup' : 'Atur jadwal & perhentian'}</button>`;
     if (open) {
       const deps = departures(l, dayTab), rt = tripMinutes(l, false);
-      h += `<div class="row2">${rail ? '<button data-a="edit">Ubah perhentian</button>' : ''}<button data-a="name">Nama</button><button data-a="color">Warna</button><button data-a="follow" class="${follow === l.id ? 'on' : ''}">Ikuti</button><button data-a="del" class="danger">Hapus</button></div>`
+      h += `<div class="row2">${rail ? '<button data-a="edit">Ubah perhentian</button>' : ''}<button data-a="name">Nama</button><button data-a="color">Warna</button><button data-a="shape">Lambang</button>${rail ? `<button data-a="svc">${svcOf(l).n}</button>` : ''}<button data-a="follow" class="${follow === l.id ? 'on' : ''}">Ikuti</button><button data-a="del" class="danger">Hapus</button></div>`
         + (rail ? `<div class="srow"><span>Gerbong</span><span class="step"><button data-c="-1">−</button><b>${l.cars}</b><button data-c="1">+</button></span></div>` : '')
         + `<div class="row2"><button data-day="wd" class="${dayTab === 'wd' ? 'on' : ''}">Hari kerja</button><button data-day="we" class="${dayTab === 'we' ? 'on' : ''}">Akhir pekan</button></div>`
         + l.tt[dayTab].map((b, i) => `<div class="band" data-b="${i}"><select data-k="f" aria-label="Dari">${hours(0, 23, b.f)}</select><span>–</span><select data-k="t" aria-label="Sampai">${hours(1, 24, b.t)}</select>`
@@ -931,11 +981,13 @@ function listLines() {
     on('[data-a=open]', () => { focusLine = open ? null : l.id; showTable = false; listLines(); });
     on('[data-a=see]', () => l.coords.length && map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 }));
     on('[data-a=edit]', () => editRoute(l));
+    on('[data-a=shape]', () => { l.shape = SHAPES[(SHAPES.indexOf(lshape(l)) + 1) % 4]; persist(); listLines(); });
+    on('[data-a=svc]', () => { const k = Object.keys(SVC), n = k[(k.indexOf(l.svc || 'kereta') + 1) % 3]; l.svc = n; l.cars = Math.max(SVC[n].min, Math.min(SVC[n].max, l.cars)); removeUnits(l); persist(); listLines(); });
     on('[data-a=name]', async () => { const n = await ask('Nama lini:', lname(l)); if (n) { l.name = n; persist(); listLines(); } });
     on('[data-a=color]', () => { l.color = PALETTE[(PALETTE.indexOf(l.color) + 1) % PALETTE.length]; persist(); redraw(); listLines(); });
     on('[data-a=follow]', () => { follow = follow === l.id ? null : l.id; listLines(); });
     on('[data-a=del]', async () => { if (!(await yes(`Hapus Lini ${l.id}?`))) return; removeUnits(l); save.lines.splice(save.lines.indexOf(l), 1); persist(); redraw(); listLines(); });
-    on('[data-c]', b => { l.cars = Math.max(2, Math.min(14, l.cars + +b.dataset.c)); persist(); listLines(); });
+    on('[data-c]', b => { l.cars = Math.max(svcOf(l).min, Math.min(svcOf(l).max, l.cars + +b.dataset.c)); persist(); listLines(); });
     on('[data-day]', b => { dayTab = b.dataset.day; listLines(); });
     on('[data-a=add]', () => { const t = l.tt[dayTab], f = Math.min(23, t.length ? t[t.length - 1].t : 6); t.push({ f, t: Math.min(24, f + 2), h: 15 }); changed(); });
     on('[data-a=copy]', () => { l.tt[dayTab === 'wd' ? 'we' : 'wd'] = JSON.parse(JSON.stringify(l.tt[dayTab])); changed(); });
@@ -973,6 +1025,10 @@ map.on('error', e => noteError(e.error && e.error.message));
 map.on('click', e => tap([e.lngLat.lng, e.lngLat.lat]));
 map.on('load', () => {
   window.mapReady = true; mapStatus('');
+  map.addSource('locked', { type: 'geojson', data: collection([]) });
+  map.addLayer({ id: 'locked-fill', type: 'fill', source: 'locked', paint: { 'fill-color': '#444', 'fill-opacity': 0.14 } });
+  map.addLayer({ id: 'locked-line', type: 'line', source: 'locked', paint: { 'line-color': '#444', 'line-width': 2, 'line-dasharray': [2, 2] } });
+  drawLocked();
   ['routes','ramps','svc','platforms','trains'].forEach(id => map.addSource(id, { type: 'geojson', data: collection([]) }));
   map.addSource('demand', { type: 'geojson', data: collection([]) });
   map.addLayer({ id: 'demand', type: 'circle', source: 'demand', paint: { 'circle-radius': 18, 'circle-blur': 0.8, 'circle-color': '#9b5de5', 'circle-opacity': ['interpolate', ['linear'], ['get', 'w'], 0, 0.05, 1, 0.65] } });
@@ -1247,8 +1303,8 @@ function renderRute() {
   const ls = save.lines; if (!ls.length) { box.innerHTML = '<p class="empty">Belum ada lini. Buat lini di tab Lini.</p>'; return; }
   const l = ls.find(x => x.id === ruteSel) || ls[0]; ruteSel = l.id;
   const rail = l.kind === 'rail', st = servedOf(l), ex = rail ? expOf(l) : [];
-  const badges = (list) => list.map(o => `<span class="badge sh-${shapeOf(o.kind)}" style="--c:${o.color}" title="${lname(o)}"><i>${o.id}</i></span>`).join('');
-  let h = '<div class="chips">' + ls.map(o => `<button data-r="${o.id}" class="${o === l ? 'on' : ''}"><span class="badge sh-${shapeOf(o.kind)}" style="--c:${o.color}"><i>${o.id}</i></span>${lname(o)}</button>`).join('') + '</div>';
+  const badges = (list) => list.map(o => `<span class="badge sh-${lshape(o)}" style="--c:${o.color}" title="${lname(o)}"><i>${o.id}</i></span>`).join('');
+  let h = '<div class="chips">' + ls.map(o => `<button data-r="${o.id}" class="${o === l ? 'on' : ''}"><span class="badge sh-${lshape(o)}" style="--c:${o.color}"><i>${o.id}</i></span>${lname(o)}</button>`).join('') + '</div>';
   h += `<p class="meta">${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${st.length} perhentian • pulang-pergi ± ${Math.round(tripMinutes(l, false))} mnt${rail && ex.length < st.length ? ' • cepat ± ' + Math.round(tripMinutes(l, true)) + ' mnt' : ''}</p>`;
   if (l.broken) h += '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel.</p>';
   if (st.length < 2) { box.innerHTML = h + '<p class="empty">Butuh minimal 2 perhentian.</p>'; bindRute(box); return; }
@@ -1290,8 +1346,16 @@ function settings() {
     + '<b>Gelembung permintaan</b><div class="sub">Pilih lapisan Rumah, Destinasi, atau Total di peta. Hari:</div>' + seg('day', [['rata','Rerata'], ['wd','Hari kerja'], ['we','Akhir pekan']])
     + range('size', 'Ukuran', 40, 200, '%') + range('op', 'Opasitas', 10, 100, '%') + range('detail', 'Jarak titik', 18, 60, '')
     + '<div class="sub">Warna</div>' + seg('color', [['lapisan','Ikut lapisan'], ['#d1203f','Merah'], ['#1d77d3','Biru'], ['#168a46','Hijau']]);
+  $('settings').insertAdjacentHTML('afterbegin', `<b>Mode permainan</b><div class="row2"><button data-mode="normal" class="${save.mode === 'normal' ? 'on' : ''}">Normal</button><button data-mode="sandbox" class="${save.mode === 'sandbox' ? 'on' : ''}">Sandbox</button></div><p class="meta">Sandbox: uang tak terbatas dan semua wilayah terbuka.</p><div class="row2"><button id="again">Ulangi panduan</button></div>`);
+  $('settings').querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => {
+    if (b.dataset.mode === save.mode) return;
+    if (b.dataset.mode === 'sandbox' && !(await yes('Pindah ke Sandbox? Uang jadi tak terbatas.'))) return;
+    if (b.dataset.mode === 'normal') save.money = 5e12;
+    save.mode = b.dataset.mode; persist(); drawLocked(); hud(); settings(); finance();
+  });
+  $('again').onclick = () => { save.guide = { off: false, step: 0 }; persist(); checkGuide(); };
   const apply = () => { persist(); styleDemand(); drawDemand(); drawStops(); listLines(); };
-  $('settings').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'rail' || k === 'bus') c.shape[k] = b.dataset.v; else c[k] = b.dataset.v; apply(); settings(); });
+  $('settings').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'rail' || k === 'bus') c.shape[k] = b.dataset.v; else c[k] = b.dataset.v; apply(); settings(); });
   $('settings').querySelectorAll('[data-r]').forEach(r => r.oninput = () => { c[r.dataset.r] = +r.value; r.nextElementSibling.textContent = r.value + (r.dataset.r === 'detail' ? '' : '%'); apply(); });
 }
 settings();
