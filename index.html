@@ -184,6 +184,34 @@ button:disabled{opacity:.4}
 .rr.px::before{opacity:.35}
 .rd .wn{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12px}
 #guide{padding:8px 10px;border-left:4px solid #5b8a3a!important}#guide p{margin:2px 0 6px}#guide button{min-height:34px}
+/* tampilan ringkas */
+button,select{min-height:34px;padding:3px 8px;font-size:13px}
+[data-i] svg{width:20px;height:20px}
+#top{gap:8px;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 4px}
+#cityname{font-size:15px}#money{font-size:14px}.meter{margin-top:3px;gap:6px}.bar{height:7px}#pct{font-size:11px;min-width:38px}
+.time{gap:3px;padding-left:8px}#clock b{font-size:15px}#clock span{font-size:11px}
+.ctl button{min-height:26px;min-width:30px;font-size:12px}.ctl svg{width:14px;height:14px}
+.maplibregl-ctrl-group button{width:34px;height:34px}
+#laybtn{position:absolute;left:8px;top:8px;z-index:4;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;background:#fffe}
+#laymenu{position:absolute;left:50px;top:8px;z-index:4;display:flex;flex-direction:column;gap:6px;max-width:calc(100% - 110px)}
+#laymenu #layers,#laymenu #layers2{position:static;overflow-x:auto}
+#layers button,#layers2 button{min-height:32px;padding:0 8px;font-size:12px}
+#maptools{top:50px;left:8px;gap:5px}#maptools>button{width:36px;height:36px}#citybox{left:46px;top:0}#citybox select{width:150px;min-height:36px}
+#confirm{top:8px;right:50px}#confirm button{width:40px;height:36px}
+#sheet{left:6px;right:6px;bottom:6px;gap:4px}
+#note{padding:4px 8px}.nt{gap:6px}.nt b{font-size:13px}#note-b{font-size:12px;margin-top:1px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#note-act{margin-top:4px;gap:4px}#note-act button{min-height:32px;font-size:12px;padding:0 4px}
+.opts{padding:4px;gap:4px}.seg button{min-height:36px}.seg b{font-size:15px}#par{min-height:30px;font-size:12px}
+#guide{padding:5px 8px;font-size:12px}#guide button{min-height:28px}
+#grip{height:22px}#grip::before{width:48px;height:4px}
+#snaps button{height:20px;width:30px;font-size:12px}
+#quick{height:40px;padding:3px 8px;gap:5px}#quick button{height:32px}
+#tabs button{min-height:40px;padding:3px 2px;font-size:10.5px}#tabs [data-i] svg{width:18px;height:18px}
+.pane{padding:8px 10px}
+.toolgrid{grid-template-columns:repeat(3,1fr)}.toolgrid button{min-height:44px;font-size:11px}
+.split{grid-template-columns:minmax(110px,38%) 1fr;gap:8px}
+.lcard{padding:8px;margin-bottom:8px}.srow{padding:3px 0}.chk{min-height:34px}.band select,.band button{min-height:32px}
+.row2{flex-wrap:wrap}.row2 button{min-height:34px;flex:1 1 30%}.wide{min-height:34px}.newline{min-height:36px}
 </style></head><body>
 
 <header id="top">
@@ -204,8 +232,9 @@ button:disabled{opacity:.4}
 
 <div id="wrap" data-mode="select">
  <div id="map"></div>
- <div id="layers2"><button data-m="lini" class="on">Lini</button><button data-m="trafik">Trafik</button><button data-m="tingkat">Tingkat</button><button data-m="laju">Laju</button><button data-m="laba">Laba</button></div>
- <div id="layers"><button data-l="off" class="on">Mati</button><button data-l="home">Rumah</button><button data-l="dest">Destinasi</button><button data-l="total">Total</button></div>
+ <button id="laybtn" aria-label="Lapisan peta"><i data-i="layers"></i></button>
+ <div id="laymenu" hidden><div id="layers2"><button data-m="lini" class="on">Lini</button><button data-m="trafik">Trafik</button><button data-m="tingkat">Tingkat</button><button data-m="laju">Laju</button><button data-m="laba">Laba</button></div>
+ <div id="layers"><button data-l="off" class="on">Mati</button><button data-l="home">Rumah</button><button data-l="dest">Destinasi</button><button data-l="total">Total</button></div></div>
  <div id="maptools">
   <button id="home" aria-label="Ke pusat kota"><i data-i="target"></i></button>
   <button id="find" aria-label="Pilih kota"><i data-i="search"></i></button>
@@ -221,7 +250,7 @@ button:disabled{opacity:.4}
   <div id="note" class="card">
    <div class="nt"><i class="sq"></i><b id="note-t"></b><button id="note-x" aria-label="Tutup">×</button></div>
    <p id="note-b"></p>
-   <div id="note-act" hidden><button id="loop">Putaran</button><button id="done">Selesai</button></div>
+   <div id="note-act" hidden><button id="auto">Otomatis</button><button id="front">Akhir</button><button id="loop">Putaran</button><button id="done">Selesai</button></div>
   </div>
   <div id="opt-rail" class="card opts" hidden>
    <div class="seg" data-for="level">
@@ -323,6 +352,7 @@ const ICONS = {
   select: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M10 10l3 8 1.6-3.2L18 13.2z"/>',
   trash: '<path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
   route: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v3M6 14v3M10 12h10M10 19h7"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
   wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   lines: '<circle cx="5" cy="18" r="2.2"/><circle cx="11" cy="8" r="2.2"/><circle cx="19" cy="15" r="2.2"/><path d="M6.2 16.2L9.8 9.8M12.9 9l4.4 4.3"/>',
@@ -480,12 +510,12 @@ function refresh(msg) {
   $('back').disabled = busy;
   $('wrap').dataset.mode = tool;
   $('note-t').textContent = TITLE[tool] + (tool === 'route' && editing ? ' Lini ' + editing.id : '');
-  $('note-act').hidden = tool !== 'route'; if (editing) $('loop').classList.toggle('on', !!editing.loop);
+  $('note-act').hidden = tool !== 'route'; if (editing) { $('loop').classList.toggle('on', !!editing.loop); $('auto').classList.toggle('on', !!editing.auto); $('auto').textContent = editing.auto ? 'Otomatis' : 'Satu-satu'; $('front').textContent = editing.front ? 'Di awal' : 'Di akhir'; $('front').hidden = !editing.auto; }
   $('note').hidden = false;
   $('plan').textContent = plan ? rp(planCost()) : 'Rp 0';
   const loose = legs.filter(l => !l.snapped).length;
   $('note-b').textContent = msg || (busy ? 'Mencari jalur…' : pending ? `${pending.name} • biaya ${rp(planCost())} • tekan ✓ untuk membangun`
-    : points.length ? `${points.length} titik • ${length(draft()).toFixed(1)} km • biaya ${rp(planCost())}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus` : '') : tool === 'route' && editing ? `${editing.stops.length} perhentian • ${editing.broken ? '⚠️ ada perhentian yang tidak tersambung rel' : editing.km.toFixed(1) + ' km'}. Ketuk stasiun untuk menambah atau menghapus.` : HINT[tool]);
+    : points.length ? `${points.length} titik • ${length(draft()).toFixed(1)} km • biaya ${rp(planCost())}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus` : '') : tool === 'route' && editing ? routeHint() : HINT[tool]);
 }
 
 function drawPins() {
@@ -1174,13 +1204,35 @@ function newRoute() {
   const l = { id: n, kind: 'rail', stops: [], loop: false, coords: [], km: 0, color: COLORS[(n - 1) % COLORS.length], tracks: 1, level: 0, cars, tt: defTT(), pax: 0, earned: 0, delay: 0, skip: [] };
   focusLine = n; save.lines.push(l); persist(); listLines(); editRoute(l);
 }
-function editRoute(l) { setTool('route'); editing = l; drawStops(); refresh(); }
-function tapRoute(pt) {
-  const tol = Math.max(0.03, metersPerPixel() * 18 / 1000), st = save.stops.find(x => x.kind === 'rail' && km(pt, x.pos) < tol);
-  if (!st) return refresh('Ketuk lingkaran stasiun untuk menambah atau menghapus perhentian.');
-  const i = editing.stops.indexOf(st.id); i < 0 ? editing.stops.push(st.id) : editing.stops.splice(i, 1);
-  rebuildRoutes(); persist(); drawStops(); redraw(); listLines(); refresh();
+function editRoute(l) { setTool('route'); editing = l; if (l.auto === undefined) l.auto = true; drawStops(); refresh(); }
+const stNode = x => key(x.pos) + ':' + (x.level || 0);
+function stationsBetween(a, b) {   // semua stasiun di rel antara a dan b, berurutan
+  const path = dijkstra(graph(), stNode(a), stNode(b)); if (!path) return null;
+  const out = []; path.forEach(k => save.stops.filter(x => x.kind === 'rail' && stNode(x) === k).forEach(x => { if (!out.includes(x)) out.push(x); }));
+  return out;
 }
+function routeHint() {
+  const e = editing, n = e.stops.length;
+  if (e.broken) return '⚠️ Ada perhentian yang tidak tersambung rel.';
+  if (!n) return e.auto ? 'Ketuk stasiun ujung pertama.' : 'Ketuk stasiun untuk menambahnya.';
+  return `${n} perhentian • ${e.km.toFixed(1)} km. ` + (e.auto ? `Ketuk stasiun ujung berikutnya, semua stasiun di antaranya ikut masuk (${e.front ? 'ditambah di awal' : 'ditambah di akhir'}). Ketuk stasiun yang sudah masuk untuk membuangnya.` : 'Ketuk stasiun untuk menambah atau membuang satu per satu.');
+}
+function tapRoute(pt) {
+  const tol = Math.max(0.03, metersPerPixel() * 20 / 1000), st = save.stops.find(x => x.kind === 'rail' && km(pt, x.pos) < tol), e = editing;
+  if (!st) return refresh('Ketuk lingkaran stasiun.');
+  const i = e.stops.indexOf(st.id); let note = null;
+  if (i >= 0) e.stops.splice(i, 1);
+  else if (!e.auto || !e.stops.length) e.front ? e.stops.unshift(st.id) : e.stops.push(st.id);
+  else {
+    const ref = stopById(e.front ? e.stops[0] : e.stops[e.stops.length - 1]), seg = e.front ? stationsBetween(st, ref) : stationsBetween(ref, st);
+    if (!seg) return refresh('Tidak ada rel yang menyambungkan ke stasiun itu.');
+    const ids = seg.map(x => x.id).filter(id => !e.stops.includes(id));
+    e.front ? e.stops.unshift(...ids) : e.stops.push(...ids); note = `+${ids.length} stasiun`;
+  }
+  rebuildRoutes(); persist(); drawStops(); redraw(); listLines(); refresh(note);
+}
+$('auto').onclick = () => { editing.auto = !editing.auto; persist(); refresh(); };
+$('front').onclick = () => { editing.front = !editing.front; persist(); refresh(); };
 $('loop').onclick = () => { editing.loop = !editing.loop; rebuildRoutes(); persist(); redraw(); refresh(); };
 $('done').onclick = () => { editing = null; setTool('select'); listLines(); };
 // pindahkan simpanan lama: lini rel lama -> rel
@@ -1251,12 +1303,13 @@ document.querySelectorAll('#layers button').forEach(b => b.onclick = () => {
   styleDemand(); drawDemand();
 });
 map.on('moveend', drawDemand);
+$('laybtn').onclick = () => { $('laymenu').hidden = !$('laymenu').hidden; $('laybtn').classList.toggle('on', !$('laymenu').hidden); };
 $('note-x').onclick = () => { $('note').hidden = true; };
 $('home').onclick = () => { const c = CITIES[$('city').value || 0]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); };
 $('find').onclick = () => { $('citybox').hidden = !$('citybox').hidden; };
 
 // panel bawah: tarik, ketuk pegangan, atau tombol ▁ ½ ▆ (½ = layar dibagi dua)
-const dock = $('dock'), QH = 46;
+const dock = $('dock'), QH = 40;
 const WIDE = matchMedia('(orientation:landscape) and (max-height:520px), (min-width:900px)');
 const closedH = () => $('grip').offsetHeight + QH + $('tabs').offsetHeight + 1;
 const maxH = () => innerHeight - $('top').offsetHeight - 70;
@@ -1360,6 +1413,6 @@ function settings() {
 }
 settings();
 paintIcons();
-drawStops(); setTool('select'); listLines(); requestAnimationFrame(tick);
+drawStops(); setTool('select'); listLines(); setDock(0); requestAnimationFrame(tick);
 </script>
 </body></html>
