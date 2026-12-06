@@ -13,7 +13,9 @@ button,select{font-size:13px;padding:8px 11px;border:1px solid #ccc;border-radiu
 button.on{background:#dfe8cf;border-color:#8aa05a}
 button:disabled{opacity:.4}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
-#lines{max-height:22vh;overflow:auto}
+#lines{max-height:30vh;overflow:auto}
+#service{max-width:100%}.line{flex-wrap:wrap}.line small{flex-basis:100%;color:#666}
+.stop{width:13px;height:13px;border-radius:50%;background:#fff;border:3px solid #333}
 .line{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #ddd}
 .line span{flex:1}
 .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
@@ -24,15 +26,15 @@ button:disabled{opacity:.4}
 <header><b>Nusantara Transit</b><span id="money"></span><span id="clock"></span></header>
 <div id="map"></div>
 <footer>
-  <div class="row">
-    <button id="bus">🚌 Bus</button><button id="rail">🚆 Kereta</button>
-    <select id="city"></select>
-  </div>
-  <div class="row">
-    <button id="undo">↶ Urungkan</button><button id="cancel">✕ Batal</button><button id="build">✓ Buat lini</button>
-  </div>
-  <div id="info">Pilih Bus atau Kereta, lalu ketuk peta untuk menaruh titik.</div>
-  <div id="lines"></div>
+  <div class="row" id="tabs"><button data-tab="alat" class="on">🔧 Alat</button><button data-tab="lini">〰️ Lini</button><button data-tab="uang">💰 Keuangan</button><select id="city"></select></div>
+  <section id="tab-alat">
+    <div class="row"><button id="bus">🚌 Rute jalan</button><button id="rail">🚆 Rel</button><button id="stop">⭕ Stasiun/Halte</button></div>
+    <div class="row"><select id="service"></select></div>
+    <div class="row"><button id="undo">↶ Urungkan</button><button id="cancel">✕ Batal</button><button id="build">✓ Buat lini</button></div>
+    <div id="info"></div>
+  </section>
+  <section id="tab-lini" hidden><div id="lines"></div></section>
+  <section id="tab-uang" hidden><div id="finance"></div></section>
 </footer>
 <script>
 // status pemuatan: hanya lapisan di atas peta, peta tidak pernah dihapus
@@ -54,7 +56,7 @@ window.addEventListener('unhandledrejection', e => noteError(String(e.reason && 
 document.addEventListener('securitypolicyviolation', e => noteError('diblokir: ' + e.violatedDirective));
 setTimeout(() => {
   if (window.mapReady) return;
-  mapStatus('Peta gagal dimuat (v3). Alamat: ' + location.protocol + ' • pustaka: ' + (window.maplibregl ? 'ada' : 'tidak ada') + ' • ' + (mapErrors.join(' | ') || 'tidak ada pesan error'));
+  mapStatus('Peta gagal dimuat (v4). Alamat: ' + location.protocol + ' • pustaka: ' + (window.maplibregl ? 'ada' : 'tidak ada') + ' • ' + (mapErrors.join(' | ') || 'tidak ada pesan error'));
 }, 20000);
 </script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -68,12 +70,27 @@ const COLORS = ['#d1203f','#1d77d3','#f2a900','#168a46','#8a3fb0','#e8641b'];
 const COST = { bus: 1.5e9, rail: 40e9 };   // biaya bangun per km (angka permainan)
 const SPEED = { bus: 40, rail: 80 };       // km/jam
 const $ = id => document.getElementById(id);
-const rp = v => 'Rp ' + (v >= 1e12 ? (v/1e12).toFixed(2)+' T' : v >= 1e9 ? (v/1e9).toFixed(1)+' M' : Math.round(v/1e6)+' Jt');
+const rp = v => 'Rp ' + (v >= 1e12 ? (v/1e12).toFixed(2)+' T' : v >= 1e9 ? (v/1e9).toFixed(1)+' M' : v >= 1e6 ? (v/1e6).toFixed(1)+' Jt' : Math.round(v/1e3)+' Rb');
+
+// [nama, jenis, kapasitas, km/jam, tarif per penumpang-km, biaya operasi per km, warna] — angka permainan, bukan data resmi
+const SERVICES = [
+ ['Transjakarta (Tije)','bus',80,25,350,12000,'#1d4ed8'], ['Jaklingko Mikrotrans','bus',11,20,300,3500,'#0ea5e9'],
+ ['Primajasa','bus',50,55,450,9000,'#15803d'], ['Damri','bus',45,45,500,9000,'#7c3aed'],
+ ['Sinar Jaya','bus',45,60,400,9000,'#b91c1c'], ['Rosalia Indah','bus',32,60,600,10000,'#b45309'],
+ ['KRL Commuter Line','rail',1600,40,200,90000,'#d1203f'], ['KA Parahyangan','rail',500,70,650,80000,'#f2a900'],
+ ['KA Argo Bromo Anggrek','rail',450,100,900,95000,'#334155'], ['KA Taksaka','rail',450,90,800,90000,'#0f766e'],
+ ['KA Lodaya','rail',500,80,550,80000,'#9333ea'], ['MRT Jakarta','rail',1900,35,500,120000,'#be185d'],
+ ['LRT','rail',600,35,450,70000,'#65a30d']];
+const svc = l => SERVICES.find(s => s[0] === l.name) || SERVICES.find(s => s[1] === l.kind);
 
 let save = { money: 5e12, minute: 360, lines: [] };
 try { save = JSON.parse(localStorage.getItem('transit_v1')) || save; } catch (e) {}
 const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(save)); } catch (e) {} };
 
+save.stops = save.stops || [];
+save.today = save.today || { pax: 0, income: 0, cost: 0 };
+save.lines.forEach(l => { l.name = l.name || svc(l)[0]; l.fleet = l.fleet || 1; l.pax = l.pax || 0; });
+let placing = false;
 let mode = null, points = [], legs = [], pins = [], busy = false, token = 0;
 const vehicles = new Map();
 
@@ -85,6 +102,21 @@ const km = (a, b) => {
   return Math.hypot(x, y) * 6371;
 };
 const length = c => c.reduce((s, p, i) => i ? s + km(c[i-1], p) : 0, 0);
+// permintaan: makin dekat pusat kota, makin ramai
+const demandAt = p => CITIES.reduce((m, c) => {
+  const big = ['Jakarta','Surabaya','Bandung','Bekasi','Tangerang'].includes(c[0]) ? 1 : 0.5;
+  return Math.max(m, big * Math.exp(-km(p, [c[1], c[2]]) / 15));
+}, 0.08);
+// halte yang berjarak kurang dari 300 m dari jalur sejenis ikut dilayani
+const nearLine = (pt, coords) => coords.some((a, i) => {
+  if (!i) return false;
+  const b = coords[i-1], k = Math.cos(pt[1] * Math.PI / 180);
+  const dx = (b[0]-a[0]) * k, dy = b[1]-a[1], px = (pt[0]-a[0]) * k, py = pt[1]-a[1];
+  const u = Math.max(0, Math.min(1, (px*dx + py*dy) / (dx*dx + dy*dy || 1)));
+  return Math.hypot(px - u*dx, py - u*dy) * 111 < 0.3;
+});
+const stopsOf = l => save.stops.filter(s => s.kind === l.kind && nearLine(s.pos, l.coords));
+const peak = () => { const h = Math.floor(save.minute / 60) % 24; return (h >= 6 && h < 9) || (h >= 16 && h < 19) ? 1.8 : (h >= 22 || h < 5) ? 0.2 : 1; };
 const draftCoords = () => legs.flatMap((l, i) => i ? l.coords.slice(1) : l.coords);
 const feature = (coords, color) => ({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: coords } });
 
@@ -123,8 +155,9 @@ function refresh(note) {
   $('undo').disabled = !points.length || busy;
   $('cancel').disabled = !mode;
   $('build').disabled = !legs.length || busy;
+  $('stop').classList.toggle('on', placing);
   const loose = legs.filter(l => !l.snapped).length;
-  $('info').textContent = note || (!mode ? 'Pilih Bus atau Kereta, lalu ketuk peta untuk menaruh titik.'
+  $('info').textContent = note || (placing ? 'Ketuk peta untuk menaruh ' + ($('service').selectedOptions[0].dataset.kind === 'rail' ? 'stasiun' : 'halte') + '.' : !mode ? 'Pilih layanan, taruh halte/stasiun, lalu gambar rutenya.'
     : busy ? 'Mencari jalur…'
     : `${points.length} titik • ${d.toFixed(1)} km • biaya ${rp(d * COST[mode])}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus (jalur tidak ditemukan)` : ''));
 }
@@ -159,8 +192,28 @@ async function addPoint(pt) {
   if (points.length > 1) await rebuild([points.length - 2]); else refresh();
 }
 
-function reset() { token++; busy = false; mode = null; points = []; legs = []; drawPins(); redraw(); refresh(); }
-function start(kind) { reset(); mode = kind; refresh(); }
+function reset() { placing = false; token++; busy = false; mode = null; points = []; legs = []; drawPins(); redraw(); refresh(); }
+function fillServices(kind) {
+  const el = $('service');
+  if (el.selectedOptions[0]?.dataset.kind === kind) return;
+  const first = SERVICES.findIndex(s => s[1] === kind); el.value = first;
+}
+function start(kind) { reset(); mode = kind; fillServices(kind); refresh(); }
+const stopMarkers = new Map();
+function showStop(s) {
+  const el = document.createElement('div'); el.className = 'stop';
+  const popup = new maplibregl.Popup().setText(s.name);
+  stopMarkers.set(s, new maplibregl.Marker({ element: el }).setLngLat(s.pos).setPopup(popup).addTo(map));
+}
+function addStop(pos) {
+  const kind = $('service').selectedOptions[0].dataset.kind;
+  const name = prompt(kind === 'rail' ? 'Nama stasiun:' : 'Nama halte:', (kind === 'rail' ? 'Stasiun ' : 'Halte ') + (save.stops.length + 1));
+  if (!name) return;
+  const cost = kind === 'rail' ? 50e9 : 500e6;
+  if (cost > save.money) return refresh('Kas tidak cukup.');
+  save.money -= cost;
+  const s = { name, kind, pos }; save.stops.push(s); showStop(s); persist(); listLines();
+}
 
 function buildLine() {
   if (!legs.length || busy) return;
@@ -168,27 +221,37 @@ function buildLine() {
   if (cost > save.money) return refresh('Kas tidak cukup untuk membangun lini ini.');
   save.money -= cost;
   const n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
-  save.lines.push({ id: n, kind: mode, coords, km: d, color: COLORS[(n-1) % COLORS.length], pos: 0, dir: 1, earned: 0 });
-  persist(); reset(); listLines();
+  const s = SERVICES[$('service').value];
+  save.lines.push({ id: n, kind: mode, name: s[0], coords, km: d, color: s[6], pos: 0, dir: 1, earned: 0, fleet: 1, pax: 0 });
+  persist(); reset(); redraw(); listLines(); showTab('lini');
 }
 
+function removeVehicles(id) { (vehicles.get(id) || []).forEach(m => m.remove()); vehicles.delete(id); }
 function listLines() {
-  $('lines').innerHTML = '';
+  $('lines').innerHTML = save.lines.length ? '' : 'Belum ada lini.';
   save.lines.forEach(l => {
-    const row = document.createElement('div'); row.className = 'line';
-    row.innerHTML = `<i class="dot" style="background:${l.color}"></i><span>${l.kind === 'bus' ? 'Bus' : 'Kereta'} ${l.id} • ${l.km.toFixed(1)} km • pendapatan ${rp(l.earned)}</span><button data-a="see">Lihat</button><button data-a="del">Hapus</button>`;
+    const stops = stopsOf(l), row = document.createElement('div'); row.className = 'line';
+    row.innerHTML = `<i class="dot" style="background:${l.color}"></i><span></span><button data-a="min">−</button><b>${l.fleet}</b><button data-a="plus">+</button><button data-a="see">Lihat</button><button data-a="del">Hapus</button><small></small>`;
+    row.querySelector('span').textContent = `${l.id}. ${l.name} • ${l.km.toFixed(1)} km`;
+    row.querySelector('small').textContent = (stops.length < 2 ? '⚠️ Butuh minimal 2 halte/stasiun di jalur agar ada penumpang. ' : `${stops.length} perhentian: ${stops.map(s => s.name).join(', ')}. `) + `Penumpang ${Math.round(l.pax)} • hasil bersih ${l.earned < 0 ? '−' : ''}${rp(Math.abs(l.earned))}`;
+    row.querySelector('[data-a=min]').onclick = () => { l.fleet = Math.max(1, l.fleet - 1); removeVehicles(l.id); persist(); listLines(); };
+    row.querySelector('[data-a=plus]').onclick = () => { l.fleet = Math.min(20, l.fleet + 1); removeVehicles(l.id); persist(); listLines(); };
     row.querySelector('[data-a=see]').onclick = () => {
       const b = l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0]));
       map.fitBounds(b, { padding: 40 });
     };
     row.querySelector('[data-a=del]').onclick = () => {
       if (!confirm('Hapus lini ini?')) return;
-      save.lines = save.lines.filter(x => x !== l);
-      vehicles.get(l.id)?.remove(); vehicles.delete(l.id);
-      persist(); redraw(); listLines();
+      save.lines = save.lines.filter(x => x !== l); removeVehicles(l.id); persist(); redraw(); listLines();
     };
     $('lines').appendChild(row);
   });
+  const d = save.today;
+  $('finance').textContent = `Hari ini: ${Math.round(d.pax)} penumpang • tiket ${rp(d.income)} • operasi ${rp(d.cost)} • ${peak() > 1 ? 'JAM SIBUK' : peak() < 1 ? 'malam sepi' : 'jam normal'}`;
+}
+function showTab(name) {
+  ['alat','lini','uang'].forEach(n => { $('tab-' + n).hidden = n !== name; document.querySelector(`[data-tab=${n}]`).classList.toggle('on', n === name); });
+  map.resize?.();
 }
 
 function pointAt(coords, dist) {
@@ -200,26 +263,45 @@ function pointAt(coords, dist) {
   return coords[coords.length - 1];
 }
 
+// satu kendaraan sampai di ujung jalur: hitung penumpang, tiket, dan biaya
+function finishTrip(l) {
+  const s = svc(l), stops = stopsOf(l), d = save.today;
+  let pax = 0;
+  if (stops.length >= 2) {
+    const interest = stops.reduce((a, x) => a + demandAt(x.pos), 0) / stops.length;
+    const want = s[2] * interest * peak() * Math.min(1.5, 0.5 + stops.length / 6);
+    pax = Math.min(s[2], want * 1.4 / Math.sqrt(l.fleet));   // armada berlebih membagi penumpang
+  }
+  const income = pax * l.km * 0.7 * s[4], cost = l.km * s[5];
+  l.pax += pax; l.earned += income - cost; save.money += income - cost;
+  d.pax += pax; d.income += income; d.cost += cost;
+}
+
 // 1 detik nyata = 1 menit permainan
 let last = performance.now(), ui = 0;
 function tick(now) {
   const minutes = Math.min(0.1, (now - last) / 1000); last = now;
+  const day = Math.floor(save.minute / 1440);
   save.minute += minutes;
+  if (Math.floor(save.minute / 1440) !== day) save.today = { pax: 0, income: 0, cost: 0 };
   save.lines.forEach(l => {
-    l.pos += l.dir * SPEED[l.kind] / 60 * minutes;
-    if (l.pos >= l.km || l.pos <= 0) {      // sampai ujung: terima tiket, putar balik
-      l.pos = Math.max(0, Math.min(l.km, l.pos)); l.dir *= -1;
-      const fare = l.km * (l.kind === 'bus' ? 40 * 700 : 600 * 900);
-      save.money += fare; l.earned += fare;
-    }
-    if (!vehicles.has(l.id)) {
-      const el = document.createElement('div'); el.className = 'veh'; el.style.background = l.color;
-      vehicles.set(l.id, new maplibregl.Marker({ element: el }).setLngLat(l.coords[0]).addTo(map));
-    }
-    vehicles.get(l.id).setLngLat(pointAt(l.coords, l.pos));
+    if (!l.units || l.units.length !== l.fleet)     // sebar armada merata di jalur pergi-pulang
+      l.units = Array.from({ length: l.fleet }, (_, i) => (i * 2 * l.km / l.fleet) % (2 * l.km));
+    if (!vehicles.has(l.id)) vehicles.set(l.id, l.units.map(() => {
+      const el = document.createElement('div'); el.className = 'veh'; el.style.background = l.color; el.title = l.name;
+      return new maplibregl.Marker({ element: el }).setLngLat(l.coords[0]).addTo(map);
+    }));
+    l.units = l.units.map((u, i) => {
+      const next = u + svc(l)[3] / 60 * minutes;
+      if (Math.floor(next / l.km) !== Math.floor(u / l.km)) finishTrip(l);
+      const v = next % (2 * l.km);
+      vehicles.get(l.id)[i].setLngLat(pointAt(l.coords, v <= l.km ? v : 2 * l.km - v));
+      return v;
+    });
   });
   if (now - ui > 1000) {
-    ui = now; persist(); listLines();
+    ui = now; persist();
+    if (!$('tab-uang').hidden) listLines();
     const m = Math.floor(save.minute);
     $('money').textContent = rp(save.money);
     $('clock').textContent = `Hari ${Math.floor(m/1440)+1} • ${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
@@ -227,6 +309,11 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
+SERVICES.forEach((s, i) => { const o = new Option(`${s[1] === 'bus' ? '🚌' : '🚆'} ${s[0]} (${s[2]} kursi)`, i); o.dataset.kind = s[1]; $('service').add(o); });
+$('service').onchange = () => { const k = $('service').selectedOptions[0].dataset.kind; if (mode && mode !== k) start(k); else refresh(); };
+$('stop').onclick = () => { const on = !placing; reset(); placing = on; refresh(); };
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { showTab(b.dataset.tab); listLines(); });
+save.stops.forEach(showStop);
 CITIES.forEach(([name, lng, lat], i) => {
   $('city').add(new Option(name, i));
   const el = document.createElement('div'); el.className = 'term'; el.title = name;
@@ -239,7 +326,7 @@ $('cancel').onclick = reset;
 $('build').onclick = buildLine;
 $('undo').onclick = () => { points.pop(); legs.length = Math.max(0, points.length - 1); drawPins(); redraw(); refresh(); };
 map.on('error', e => noteError(e.error && e.error.message));
-map.on('click', e => addPoint([e.lngLat.lng, e.lngLat.lat]));
+map.on('click', e => { const pt = [e.lngLat.lng, e.lngLat.lat]; placing ? addStop(pt) : addPoint(pt); });
 map.on('load', () => {
   window.mapReady = true;
   mapStatus('');
