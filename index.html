@@ -48,11 +48,11 @@ button:disabled{opacity:.4}
 .maplibregl-ctrl-top-right{top:8px;right:8px}
 .maplibregl-ctrl-group{border-radius:3px;box-shadow:none;border:1px solid var(--line);background:#fffe}
 .maplibregl-ctrl-group button{width:44px;height:44px;border-radius:0;min-height:0;border:0;background:transparent}
-#maptools{position:absolute;left:8px;top:56px;z-index:3;display:flex;flex-direction:column;gap:6px}
+#maptools{position:absolute;left:8px;top:104px;z-index:3;display:flex;flex-direction:column;gap:6px}
 #maptools>button{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:#fffe}
 #citybox{position:absolute;left:52px;top:50px}
 #citybox select{width:170px;min-height:44px;background:#fff}
-#confirm{position:absolute;top:56px;right:8px;z-index:3;display:flex;gap:6px}
+#confirm{position:absolute;top:104px;right:8px;z-index:3;display:flex;gap:6px}
 #confirm button{width:46px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:#fffe}
 #yes{color:#168a46;border-color:#168a46}#back{color:#b8860b;border-color:#b8860b}#no{color:#c0262d;border-color:#c0262d}
 
@@ -129,6 +129,18 @@ button:disabled{opacity:.4}
 .chk input{width:20px;height:20px;accent-color:#5b8a3a}
 .sub{margin:8px 0 2px;font-size:12px;color:var(--mute)}
 #par{flex:1 0 100%;min-height:36px}
+#wrap[data-mode=route]::after{box-shadow:inset 0 0 0 3px #e08a1e,inset 0 0 14px 5px #f5b86aaa}
+#note-act{display:flex;gap:6px;margin-top:6px}#note-act button{flex:1;min-height:38px}
+.row2{display:flex;gap:6px;margin:6px 0}.row2 button{flex:1;min-height:38px}.danger{color:var(--red)}
+.newline{width:100%;margin-bottom:10px;background:#5b8a3a;color:#fff;border-color:#4a7430;font-weight:600}
+.lcard.sel{border-color:var(--selb);box-shadow:0 0 0 2px var(--sel)}
+#layers2{position:absolute;left:8px;top:56px;z-index:3;display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#fffe}
+#layers2 button{min-height:40px;border:0;border-right:1px solid var(--line);border-radius:0;padding:0 9px;background:transparent}
+#layers2 button:last-child{border-right:0}
+@media (orientation:landscape) and (max-height:520px){
+ body{display:grid;grid-template-columns:1fr 46%;grid-template-rows:auto 1fr}
+ #top{grid-column:1/3}#dock{height:auto!important;border-top:0;border-left:1px solid var(--line)}#grip{display:none}
+}
 </style></head><body>
 
 <header id="top">
@@ -149,6 +161,7 @@ button:disabled{opacity:.4}
 
 <div id="wrap" data-mode="select">
  <div id="map"></div>
+ <div id="layers2"><button data-m="lini" class="on">Lini</button><button data-m="trafik">Trafik</button><button data-m="tingkat">Tingkat</button><button data-m="laju">Laju</button><button data-m="laba">Laba</button></div>
  <div id="layers"><button data-l="off" class="on">Mati</button><button data-l="home">Rumah</button><button data-l="dest">Destinasi</button><button data-l="total">Total</button></div>
  <div id="maptools">
   <button id="home" aria-label="Ke pusat kota"><i data-i="target"></i></button>
@@ -164,6 +177,7 @@ button:disabled{opacity:.4}
   <div id="note" class="card">
    <div class="nt"><i class="sq"></i><b id="note-t"></b><button id="note-x" aria-label="Tutup">×</button></div>
    <p id="note-b"></p>
+   <div id="note-act" hidden><button id="loop">Putaran</button><button id="done">Selesai</button></div>
   </div>
   <div id="opt-rail" class="card opts" hidden>
    <div class="seg" data-for="level">
@@ -278,7 +292,7 @@ const rp = v => (v < 0 ? '−' : '') + 'Rp ' + ((a) => a >= 1e12 ? (a/1e12).toFi
 const PERIODS = ['Sibuk','Sedang','Rendah'];
 const CAR_M = 20;   // panjang satu gerbong (meter)
 
-let save = { money: 5e12, minute: 360, lines: [], stops: [], today: { pax: 0, income: 0, cost: 0 } };
+let save = { money: 5e12, minute: 360, lines: [], stops: [], rails: [], today: { pax: 0, income: 0, cost: 0 } };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem('transit_v1'))); } catch (e) {}
 save.lines.forEach(l => {   // sesuaikan simpanan versi lama
   delete l.name; delete l.units;
@@ -314,7 +328,7 @@ function nearest(pt, c) {
     const a = c[i-1], b = c[i], dx = (b[0]-a[0])*k, dy = b[1]-a[1];
     const u = Math.max(0, Math.min(1, ((pt[0]-a[0])*k*dx + (pt[1]-a[1])*dy) / (dx*dx+dy*dy || 1)));
     const q = [a[0] + (b[0]-a[0])*u, a[1] + dy*u], d = km(pt, q);
-    if (d < best.d) best = { d, q, angle: heading(a, b), at: acc + km(a, q) };
+    if (d < best.d) best = { d, q, angle: heading(a, b), at: acc + km(a, q), i: i - 1 };
     acc += km(a, b);
   }
   return best;
@@ -336,7 +350,8 @@ const collection = f => ({ type: 'FeatureCollection', features: f });
 const setData = (id, f) => map.getSource(id)?.setData(collection(f));
 
 function redraw() {
-  const f = save.lines.map(l => feature(l.coords, { color: l.color, tracks: l.kind === 'rail' ? l.tracks : 1, level: l.level }));
+  const f = [...save.rails.map(r => feature(r.coords, { color: '#7d7a6c', tracks: r.tracks, level: r.level })), ...save.lines.filter(l => l.kind === 'bus').map(l => feature(l.coords, { color: l.color, tracks: 1, level: 0 }))];
+  setData('svc', save.lines.filter(l => l.kind === 'rail' && l.coords.length > 1).map(l => feature(l.coords, { color: svcColor(l) })));
   if (draft().length > 1) f.push(feature(draftC(), { color: '#3b82d6', tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0 }));
   setData('routes', f);
   const st = save.stops.filter(s => s.kind === 'rail');
@@ -350,6 +365,7 @@ function drawStops() {
   [...save.stops, ...(pending ? [pending] : [])].forEach(s => {
     const dot = document.createElement('div'); dot.className = 'stop';
     if (s === pending) dot.style.borderColor = '#3b82d6';
+    if (editing && editing.stops.includes(s.id)) { dot.style.borderColor = editing.color; dot.style.borderWidth = '5px'; }
     const label = document.createElement('div'); label.className = 'label'; label.textContent = s.name;
     stopMarkers.push(new maplibregl.Marker({ element: dot }).setLngLat(s.pos).addTo(map),
       new maplibregl.Marker({ element: label, anchor: 'left', offset: [10, 0] }).setLngLat(s.pos).addTo(map));
@@ -384,7 +400,7 @@ const HINT = {
   station: 'Ketuk di rel untuk menaruh stasiun.', halte: 'Ketuk di jalan untuk menaruh halte.',
   select: 'Ketuk lini atau stasiun untuk melihat detailnya.', erase: 'Ketuk lini atau stasiun yang mau dibongkar.'
 };
-const TITLE = { rail: 'Memasang rel', bus: 'Menggambar lini bus', station: 'Menaruh stasiun', halte: 'Menaruh halte', select: 'Memilih', erase: 'Membongkar' };
+const TITLE = { rail: 'Memasang rel', bus: 'Menggambar lini bus', station: 'Menaruh stasiun', halte: 'Menaruh halte', select: 'Memilih', erase: 'Membongkar', route: 'Mengedit perhentian' };
 function refresh(msg) {
   const plan = pending || points.length;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
@@ -395,12 +411,13 @@ function refresh(msg) {
   $('yes').disabled = cant; $('build').disabled = cant;
   $('back').disabled = busy;
   $('wrap').dataset.mode = tool;
-  $('note-t').textContent = TITLE[tool];
+  $('note-t').textContent = TITLE[tool] + (tool === 'route' && editing ? ' Lini ' + editing.id : '');
+  $('note-act').hidden = tool !== 'route'; if (editing) $('loop').classList.toggle('on', !!editing.loop);
   $('note').hidden = false;
   $('plan').textContent = plan ? rp(planCost()) : 'Rp 0';
   const loose = legs.filter(l => !l.snapped).length;
   $('note-b').textContent = msg || (busy ? 'Mencari jalur…' : pending ? `${pending.name} • biaya ${rp(planCost())} • tekan ✓ untuk membangun`
-    : points.length ? `${points.length} titik • ${length(draft()).toFixed(1)} km • biaya ${rp(planCost())}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus` : '') : HINT[tool]);
+    : points.length ? `${points.length} titik • ${length(draft()).toFixed(1)} km • biaya ${rp(planCost())}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus` : '') : tool === 'route' && editing ? `${editing.stops.length} perhentian • ${editing.broken ? '⚠️ ada perhentian yang tidak tersambung rel' : editing.km.toFixed(1) + ' km'}. Ketuk stasiun untuk menambah atau menghapus.` : HINT[tool]);
 }
 
 function drawPins() {
@@ -426,17 +443,17 @@ async function rebuild(list) {
   busy = false; drawPins(); redraw(); refresh();
 }
 function clearPlan() { token++; busy = false; points = []; legs = []; pending = null; drawPins(); drawStops(); redraw(); }
-function setTool(name) { clearPlan(); tool = name; picked = null; $('detail').textContent = ''; refresh(); }
+function setTool(name) { clearPlan(); if (name !== 'route') editing = null; tool = name; picked = null; $('detail').textContent = ''; refresh(); }
 
 function confirmPlan() {
   if (busy || !(pending || legs.length)) return;
   const cost = planCost();
   if (cost > save.money) return refresh('Kas tidak cukup.');
   save.money -= cost;
-  if (pending) { save.stops.push(pending); }
+  if (pending) { if (pending.kind === 'rail') save.rails.some(r => splitAt(r, pending.pos)); save.stops.push(pending); rebuildRoutes(); }
   else {
     const coords = draftC(), n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
-    save.lines.push({ id: n, kind: tool, coords, km: length(coords), color: COLORS[(n-1) % COLORS.length],
+    if (tool === 'rail') addRail(coords); else save.lines.push({ id: n, kind: tool, coords, km: length(coords), color: COLORS[(n-1) % COLORS.length],
       tracks: tool === 'rail' ? +$('tracks').value : 1, level: tool === 'rail' ? +$('level').value : 0, cars, sched: [2, 1, 1], pax: 0, earned: 0 });
   }
   persist(); clearPlan(); listLines(); refresh('Selesai dibangun.');
@@ -453,14 +470,17 @@ function hit(pt) {
   const stop = save.stops.find(s => km(pt, s.pos) < tol);
   if (stop) return { stop };
   const line = save.lines.map(l => [nearest(pt, l.coords).d, l]).sort((a, b) => a[0]-b[0])[0];
-  return line && line[0] < tol ? { line: line[1] } : null;
+  if (line && line[0] < tol) return { line: line[1] };
+  const rl = save.rails.map(r => [nearest(pt, r.coords).d, r]).sort((a, b) => a[0]-b[0])[0];
+  return rl && rl[0] < tol ? { rail: rl[1] } : null;
 }
 async function tap(pt) {
+  if (tool === 'route') return tapRoute(pt);
   if (tool === 'rail' || tool === 'bus') {
     if (busy) return;
     let q = pt;
     if (tool === 'rail' && !parallel) {
-      const on = save.lines.filter(l => l.kind === 'rail').map(l => nearest(pt, l.coords)).sort((a, b) => a.d - b.d)[0];
+      const on = save.rails.map(l => nearest(pt, l.coords)).sort((a, b) => a.d - b.d)[0];
       if (on && on.d < Math.max(0.05, metersPerPixel() * 16 / 1000)) q = on.q;
     }
     points.push(q); drawPins();
@@ -468,7 +488,7 @@ async function tap(pt) {
   }
   if (tool === 'station' || tool === 'halte') {
     const kind = tool === 'station' ? 'rail' : 'bus';
-    const on = save.lines.filter(l => l.kind === kind).map(l => nearest(pt, l.coords)).sort((a, b) => a.d-b.d)[0];
+    const on = (kind === 'rail' ? save.rails : save.lines.filter(l => l.kind === 'bus')).map(l => nearest(pt, l.coords)).sort((a, b) => a.d-b.d)[0];
     if (!on || on.d > Math.max(0.15, metersPerPixel() * 24 / 1000))
       return refresh(kind === 'rail' ? 'Stasiun harus di atas rel. Bangun rel dulu.' : 'Halte harus di lini bus. Gambar lini bus dulu.');
     const name = prompt('Nama:', (kind === 'rail' ? 'Stasiun ' : 'Halte ') + (save.stops.length+1));
@@ -478,21 +498,22 @@ async function tap(pt) {
   }
   const h = hit(pt);
   if (!h) return refresh('Tidak ada apa-apa di situ.');
-  if (tool === 'select') { picked = h; showDetail(); return refresh(); }
-  const what = h.stop ? h.stop.name : `Lini ${h.line.id}`;
+  if (tool === 'select') { picked = h; showDetail(); if (h.line) { focusLine = h.line.id; document.querySelector('[data-tab=lini]').click(); } return refresh(); }
+  const what = h.stop ? h.stop.name : h.rail ? `Rel ${h.rail.id}` : `Lini ${h.line.id}`;
   if (!confirm(`Bongkar ${what}?`)) return;
   if (h.stop) save.stops.splice(save.stops.indexOf(h.stop), 1);
+  else if (h.rail) save.rails.splice(save.rails.indexOf(h.rail), 1);
   else { removeUnits(h.line); save.lines.splice(save.lines.indexOf(h.line), 1); }
-  persist(); drawStops(); redraw(); listLines(); refresh(`${what} dibongkar.`);
+  rebuildRoutes(); persist(); drawStops(); redraw(); listLines(); refresh(`${what} dibongkar.`);
 }
 function showDetail() {
-  const { stop, line } = picked;
-  $('detail').textContent = stop
+  const { stop, line, rail } = picked;
+  $('detail').textContent = rail ? `Rel ${rail.id} • ${rail.tracks} jalur • ${rail.level > 0 ? 'layang' : rail.level < 0 ? 'bawah tanah' : 'darat'} • ${rail.km.toFixed(1)} km` : stop
     ? `${stop.name} • ${stop.kind === 'rail' ? `stasiun, peron ${stop.cars} gerbong` : 'halte'}`
     : `Lini ${line.id} • ${line.kind === 'rail' ? `kereta ${line.cars} gerbong, ${line.tracks === 4 ? 'dwiganda' : line.tracks === 2 ? 'jalur ganda' : 'jalur tunggal'}` : 'bus'} • ${line.km.toFixed(1)} km`;
 }
 
-const stopsOf = l => save.stops.filter(s => s.kind === l.kind && nearest(s.pos, l.coords).d < 0.3).sort((a, b) => nearest(a.pos, l.coords).at - nearest(b.pos, l.coords).at);
+const stopsOf = l => l.kind === 'rail' ? l.stops.map(id => save.stops.find(s => s.id === id)).filter(Boolean) : save.stops.filter(s => s.kind === l.kind && nearest(s.pos, l.coords).d < 0.3).sort((a, b) => nearest(a.pos, l.coords).at - nearest(b.pos, l.coords).at);
 const servedOf = l => stopsOf(l).filter(s => !(l.skip || []).includes(s.id));
 const period = () => { const h = Math.floor(save.minute/60) % 24; return (h >= 6 && h < 9) || (h >= 16 && h < 19) ? 0 : (h >= 22 || h < 5) ? 2 : 1; };
 const demandAt = p => CITIES.reduce((m, c) => Math.max(m, (['Jakarta','Surabaya','Bandung','Bekasi','Tangerang'].includes(c[0]) ? 1 : 0.5) * Math.exp(-km(p, [c[1], c[2]])/15)), 0.08);
@@ -501,9 +522,10 @@ const fleetNow = l => Math.min(l.sched[period()], l.kind === 'rail' && l.tracks 
 
 function listLines() {
   const box = $('lines');
-  box.innerHTML = save.lines.length ? '' : '<p class="empty">Belum ada lini. Gambar rel atau bus di tab Alat.</p>';
+  box.innerHTML = '<button class="newline" id="newline">＋ Lini baru</button>' + (save.lines.length ? '' : '<p class="empty">Belum ada lini. Bangun rel dan stasiun, lalu buat lini baru.</p>');
+  $('newline').onclick = newRoute;
   save.lines.forEach(l => {
-    const rail = l.kind === 'rail', all = stopsOf(l), stops = servedOf(l), row = document.createElement('div'); row.className = 'lcard';
+    const rail = l.kind === 'rail', all = stopsOf(l), stops = servedOf(l), row = document.createElement('div'); row.className = 'lcard'; if (l.id === focusLine) row.classList.add('sel');
     const short = rail && stops.some(s => s.cars < l.cars);
     const warns = [];
     if (stops.length < 2) warns.push('Butuh minimal 2 perhentian agar ada penumpang.');
@@ -512,6 +534,8 @@ function listLines() {
     row.innerHTML = `<div class="lhead"><span class="badge" style="background:${l.color}">${l.id}</span>`
       + `<div class="ltitle"><b>Lini ${l.id}</b><span>${rail ? 'Kereta' : 'Bus'} • ${l.km.toFixed(1)} km • ${stops.length} perhentian</span></div>`
       + `<button class="ib" data-a="see" aria-label="Lihat di peta"><i data-i="target"></i></button></div>`
+      + `<div class="row2">${rail ? '<button data-a="edit">Ubah perhentian</button>' : ''}<button data-a="del" class="danger">Hapus lini</button></div>`
+      + (l.broken ? '<p class="warn">⚠️ Perhentian tidak tersambung lewat rel. Kereta tidak berjalan.</p>' : '')
       + PERIODS.map((p, i) => `<div class="srow${i === period() ? ' now' : ''}"><span>${p}</span><span class="step"><button data-p="${i}" data-d="-1">−</button><b>${l.sched[i]}</b><button data-p="${i}" data-d="1">+</button></span></div>`).join('')
       + (rail ? `<div class="srow"><span>Gerbong</span><span class="step"><button data-c="-1">−</button><b>${l.cars}</b><button data-c="1">+</button></span></div>` : '')
       + `<div class="sub">Kereta berhenti di:</div>` + all.map(x => `<label class="chk"><input type="checkbox" data-s="${x.id}" ${stops.includes(x) ? 'checked' : ''}><span>${x.name}</span></label>`).join('')
@@ -523,7 +547,9 @@ function listLines() {
       l.skip = [...sk]; persist(); listLines();
     });
     row.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { l.cars = Math.max(2, Math.min(14, l.cars + +b.dataset.c)); persist(); listLines(); });
-    row.querySelector('[data-a=see]').onclick = () => map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 });
+    row.querySelector('[data-a=see]').onclick = () => l.coords.length && map.fitBounds(l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0])), { padding: 40 });
+    const ed = row.querySelector('[data-a=edit]'); if (ed) ed.onclick = () => editRoute(l);
+    row.querySelector('[data-a=del]').onclick = () => { if (!confirm(`Hapus Lini ${l.id}?`)) return; removeUnits(l); save.lines.splice(save.lines.indexOf(l), 1); persist(); redraw(); listLines(); };
     box.appendChild(row);
   });
   paintIcons(box);
@@ -559,6 +585,7 @@ function removeUnits(l) { (busMarkers.get(l.id) || []).forEach(m => m.remove());
 function moveVehicles(minutes) {
   const trainCars = [];
   save.lines.forEach(l => {
+    if (l.kind === 'rail' && l.coords.length < 2) return;
     const n = fleetNow(l), rail = l.kind === 'rail';
     if (!l.units || l.units.length !== n) { l.units = Array.from({ length: n }, (_, i) => i * 2 * l.km / n); removeUnits(l); }
     if (!rail && !busMarkers.has(l.id)) busMarkers.set(l.id, l.units.map(() => {
@@ -568,14 +595,15 @@ function moveVehicles(minutes) {
     l.units = l.units.map((u, i) => {
       const next = u + (rail ? 60 : 25) / 60 * minutes;
       if (Math.floor(next / l.km) !== Math.floor(u / l.km)) finishTrip(l);
-      const v = next % (2 * l.km), back = v > l.km, at = back ? 2 * l.km - v : v;
+      const v = next % (l.loop ? l.km : 2 * l.km), back = !l.loop && v > l.km, at = back ? 2 * l.km - v : v;
       if (rail) {
         // panjang gerbong diperbesar saat peta dijauhkan agar tetap terlihat
         const car = Math.max(CAR_M, metersPerPixel() * 7) / 1000;
         for (let c = 0; c < l.cars; c++) {
           const head = back ? at + c * car : at - c * car, tail = back ? head + car * 0.85 : head - car * 0.85;
           if (Math.max(head, tail) < 0 || Math.min(head, tail) > l.km) continue;
-          trainCars.push(feature(slice(l.coords, Math.max(0, Math.min(head, tail)), Math.min(l.km, Math.max(head, tail))), { color: l.color }));
+          const sl = slice(l.coords, Math.max(0, Math.min(head, tail)), Math.min(l.km, Math.max(head, tail)));
+          trainCars.push(feature(l.tracks >= 2 ? shift(sl, (back ? 1 : -1) * metersPerPixel() * 3) : sl, { color: l.color }));
         }
       } else {
         const a = pointAt(l.coords, at), b = pointAt(l.coords, at + (back ? -0.02 : 0.02));
@@ -632,7 +660,7 @@ map.on('error', e => noteError(e.error && e.error.message));
 map.on('click', e => tap([e.lngLat.lng, e.lngLat.lat]));
 map.on('load', () => {
   window.mapReady = true; mapStatus('');
-  ['routes','platforms','trains'].forEach(id => map.addSource(id, { type: 'geojson', data: collection([]) }));
+  ['routes','svc','platforms','trains'].forEach(id => map.addSource(id, { type: 'geojson', data: collection([]) }));
   map.addSource('demand', { type: 'geojson', data: collection([]) });
   map.addLayer({ id: 'demand', type: 'circle', source: 'demand', paint: { 'circle-radius': 18, 'circle-blur': 0.8, 'circle-color': '#9b5de5', 'circle-opacity': ['interpolate', ['linear'], ['get', 'w'], 0, 0.05, 1, 0.65] } });
   const round = { 'line-cap': 'round', 'line-join': 'round' };
@@ -645,6 +673,8 @@ map.on('load', () => {
     line(id, 'routes', ['all', f, ['!=', ['get','level'], -1]], { 'line-color': ['get','color'], 'line-width': 3.5, 'line-offset': off });
     line(id + 'u', 'routes', ['all', f, ['==', ['get','level'], -1]], { 'line-color': ['get','color'], 'line-width': 3.5, 'line-offset': off, 'line-dasharray': [1.5, 1.5] });
   });
+  line('svc-w', 'svc', null, { 'line-color': '#fff', 'line-width': 8 });
+  line('svc', 'svc', null, { 'line-color': ['get','color'], 'line-width': 5 });
   map.addLayer({ id: 'platform', type: 'fill', source: 'platforms', paint: { 'fill-color': '#fff', 'fill-opacity': 0.85, 'fill-outline-color': '#222' } });
   line('platform-edge', 'platforms', null, { 'line-color': '#222', 'line-width': 2 });
   map.addLayer({ id: 'train-edge', type: 'line', source: 'trains', layout: { 'line-join': 'round' }, paint: { 'line-color': '#222', 'line-width': 9 } });
@@ -674,6 +704,92 @@ document.querySelectorAll('.seg').forEach(g => {
   });
 });
 $('build').onclick = confirmPlan;
+
+// rel -> graf -> jalur lini
+let editing = null, focusLine = null, lmode = 'lini';
+const key = p => Math.round(p[0] * 20000) + ',' + Math.round(p[1] * 20000);
+const nextRail = () => save.rails.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+function splitAt(r, p) {
+  const n = nearest(p, r.coords);
+  if (n.d > 0.003) return false;
+  if (km(p, r.coords[n.i]) > 0.0005 && km(p, r.coords[n.i + 1]) > 0.0005) r.coords.splice(n.i + 1, 0, p);
+  return true;
+}
+function addRail(c) {
+  c = c.slice(); const f = points[0], e = points[points.length - 1];
+  if (!parallel) { if (km(c[0], f) < 0.02) c[0] = f; if (km(c[c.length - 1], e) < 0.02) c[c.length - 1] = e; }
+  [c[0], c[c.length - 1]].forEach(p => save.rails.some(r => splitAt(r, p)));
+  save.rails.push({ id: nextRail(), coords: c, km: length(c), tracks: +$('tracks').value, level: +$('level').value });
+  rebuildRoutes();
+}
+function graph() {
+  const g = new Map(), nd = p => { const k = key(p); if (!g.has(k)) g.set(k, { p, e: [] }); return g.get(k); };
+  save.rails.forEach(r => { for (let i = 1; i < r.coords.length; i++) {
+    const a = r.coords[i - 1], b = r.coords[i]; if (key(a) === key(b)) continue;
+    const w = km(a, b); nd(a).e.push([key(b), w, r.tracks, r.level]); nd(b).e.push([key(a), w, r.tracks, r.level]);
+  } });
+  return g;
+}
+function dijkstra(g, s, t) {
+  if (!g.has(s) || !g.has(t)) return null;
+  const d = new Map([[s, 0]]), prev = new Map(), open = [s], done = new Set();
+  while (open.length) {
+    let bi = 0; open.forEach((k, i) => { if (d.get(k) < d.get(open[bi])) bi = i; });
+    const k = open.splice(bi, 1)[0]; if (done.has(k)) continue; done.add(k); if (k === t) break;
+    for (const [n, w] of g.get(k).e) { const v = d.get(k) + w; if (!d.has(n) || v < d.get(n)) { d.set(n, v); prev.set(n, k); open.push(n); } }
+  }
+  if (!done.has(t)) return null;
+  const out = [t]; while (out[0] !== s) out.unshift(prev.get(out[0]));
+  return out;
+}
+function rebuildRoutes() {
+  const g = graph();
+  save.lines.filter(l => l.kind === 'rail').forEach(l => {
+    const st = l.stops.map(id => save.stops.find(x => x.id === id)).filter(Boolean); l.stops = st.map(x => x.id);
+    const seq = l.loop && st.length > 2 ? [...st, st[0]] : st;
+    let coords = [], tr = 4, lv = -1, ok = seq.length > 1;
+    for (let i = 1; i < seq.length && ok; i++) {
+      const path = dijkstra(g, key(seq[i - 1].pos), key(seq[i].pos));
+      if (!path) { ok = false; break; }
+      path.forEach((k, j) => {
+        if (j || !coords.length) coords.push(g.get(k).p);
+        if (j) { const e = g.get(path[j - 1]).e.find(x => x[0] === k); tr = Math.min(tr, e[2]); lv = Math.max(lv, e[3]); }
+      });
+    }
+    l.broken = seq.length > 1 && !ok; l.coords = ok && coords.length > 1 ? coords : [];
+    l.km = l.coords.length ? length(l.coords) : 0; l.tracks = ok ? tr : 1; l.level = ok ? Math.max(lv, 0) : 0; l.units = undefined;
+  });
+}
+function newRoute() {
+  const n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
+  const l = { id: n, kind: 'rail', stops: [], loop: false, coords: [], km: 0, color: COLORS[(n - 1) % COLORS.length], tracks: 1, level: 0, cars, sched: [2, 1, 1], pax: 0, earned: 0, skip: [] };
+  save.lines.push(l); persist(); editRoute(l);
+}
+function editRoute(l) { setTool('route'); editing = l; drawStops(); refresh(); }
+function tapRoute(pt) {
+  const tol = Math.max(0.03, metersPerPixel() * 18 / 1000), st = save.stops.find(x => x.kind === 'rail' && km(pt, x.pos) < tol);
+  if (!st) return refresh('Ketuk lingkaran stasiun untuk menambah atau menghapus perhentian.');
+  const i = editing.stops.indexOf(st.id); i < 0 ? editing.stops.push(st.id) : editing.stops.splice(i, 1);
+  rebuildRoutes(); persist(); drawStops(); redraw(); listLines(); refresh();
+}
+$('loop').onclick = () => { editing.loop = !editing.loop; rebuildRoutes(); persist(); redraw(); refresh(); };
+$('done').onclick = () => { editing = null; setTool('select'); listLines(); };
+// pindahkan simpanan lama: lini rel lama -> rel
+save.lines = save.lines.filter(l => { if (l.kind !== 'rail' || l.stops) return true; save.rails.push({ id: l.id, coords: l.coords, km: l.km, tracks: l.tracks, level: l.level }); return false; });
+save.stops.filter(x => x.kind === 'rail').forEach(x => save.rails.some(r => splitAt(r, x.pos)));
+rebuildRoutes();
+// lapisan warna lini
+function svcColor(l) {
+  if (lmode === 'lini') return l.color;
+  const hs = t => `hsl(${Math.round(120 - 120 * t)},70%,45%)`, mx = Math.max(1, ...save.lines.map(x => x.pax || 0));
+  if (lmode === 'trafik') return hs(Math.min(1, (l.pax || 0) / mx));
+  if (lmode === 'tingkat') return l.level > 0 ? '#8e44ad' : l.level < 0 ? '#c0392b' : '#2e86de';
+  if (lmode === 'laju') return hs(1 - Math.min(1, (l.tracks || 1) / 2));
+  return l.earned >= 0 ? '#2e9e4f' : '#d33';
+}
+document.querySelectorAll('#layers2 button').forEach(b => b.onclick = () => {
+  lmode = b.dataset.m; document.querySelectorAll('#layers2 button').forEach(x => x.classList.toggle('on', x === b)); redraw();
+});
 
 // rel sejajar: garis rencana digeser 14 m ke samping rel yang diikuti
 let parallel = false;
