@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Nusantara Transit</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:#f4f3ec;color:#222;font-size:13px}
+header,footer{padding:8px 10px;background:#f4f3ec}
+header{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #ddd}
+#map{flex:1;min-height:0;background:#e9e7e0}
+button,select{font-size:13px;padding:8px 11px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222}
+button.on{background:#dfe8cf;border-color:#8aa05a}
+button:disabled{opacity:.4}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+#lines{max-height:22vh;overflow:auto}
+.line{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #ddd}
+.line span{flex:1}
+.dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto}
+.pin{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #d1203f}
+.term{width:12px;height:12px;border-radius:3px;background:#1d4ed8;border:2px solid #fff;box-shadow:0 0 3px #0006}
+.veh{width:16px;height:16px;border-radius:5px;border:2px solid #fff;box-shadow:0 0 4px #0008}
+</style></head><body>
+<header><b>Nusantara Transit</b><span id="money"></span><span id="clock"></span></header>
+<div id="map"></div>
+<footer>
+  <div class="row">
+    <button id="bus">🚌 Bus</button><button id="rail">🚆 Kereta</button>
+    <select id="city"></select>
+  </div>
+  <div class="row">
+    <button id="undo">↶ Urungkan</button><button id="cancel">✕ Batal</button><button id="build">✓ Buat lini</button>
+  </div>
+  <div id="info">Pilih Bus atau Kereta, lalu ketuk peta untuk menaruh titik.</div>
+  <div id="lines"></div>
+</footer>
+<script>
+// status pemuatan: hanya lapisan di atas peta, peta tidak pernah dihapus
+function mapStatus(text) {
+  let el = document.getElementById('map-status');
+  if (!text) return el && el.remove();
+  if (!el) {
+    el = document.createElement('div'); el.id = 'map-status';
+    el.style.cssText = 'position:fixed;top:48px;left:10px;right:10px;z-index:9;padding:8px;background:#fff;border:1px solid #ccc;border-radius:8px;text-align:center;pointer-events:none';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+}
+mapStatus('Memuat peta…');
+const mapErrors = [];
+function noteError(m) { if (m && mapErrors.length < 3 && !mapErrors.includes(m)) mapErrors.push(m); }
+window.addEventListener('error', e => noteError(e.message || ('gagal memuat ' + (e.target.src || e.target.href || ''))), true);
+window.addEventListener('unhandledrejection', e => noteError(String(e.reason && e.reason.message || e.reason)));
+document.addEventListener('securitypolicyviolation', e => noteError('diblokir: ' + e.violatedDirective));
+setTimeout(() => {
+  if (window.mapReady) return;
+  mapStatus('Peta gagal dimuat (v3). Alamat: ' + location.protocol + ' • pustaka: ' + (window.maplibregl ? 'ada' : 'tidak ada') + ' • ' + (mapErrors.join(' | ') || 'tidak ada pesan error'));
+}, 20000);
+</script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const CITIES = [
+ ['Jakarta',106.8650,-6.2000],['Tangerang',106.6300,-6.1780],['Bekasi',106.9920,-6.2380],['Bogor',106.7970,-6.5970],
+ ['Cilegon',106.0550,-6.0170],['Bandung',107.6100,-6.9150],['Tasikmalaya',108.2200,-7.3270],['Cirebon',108.5520,-6.7320],
+ ['Semarang',110.4200,-6.9830],['Yogyakarta',110.3650,-7.8010],['Surakarta',110.8220,-7.5560],['Surabaya',112.7340,-7.2650],
+ ['Malang',112.6320,-7.9780],['Denpasar',115.2160,-8.6560],['Bandar Lampung',105.2660,-5.4290],['Palembang',104.7560,-2.9900]];
+const COLORS = ['#d1203f','#1d77d3','#f2a900','#168a46','#8a3fb0','#e8641b'];
+const COST = { bus: 1.5e9, rail: 40e9 };   // biaya bangun per km (angka permainan)
+const SPEED = { bus: 40, rail: 80 };       // km/jam
+const $ = id => document.getElementById(id);
+const rp = v => 'Rp ' + (v >= 1e12 ? (v/1e12).toFixed(2)+' T' : v >= 1e9 ? (v/1e9).toFixed(1)+' M' : Math.round(v/1e6)+' Jt');
+
+let save = { money: 5e12, minute: 360, lines: [] };
+try { save = JSON.parse(localStorage.getItem('transit_v1')) || save; } catch (e) {}
+const persist = () => { try { localStorage.setItem('transit_v1', JSON.stringify(save)); } catch (e) {} };
+
+let mode = null, points = [], legs = [], pins = [], busy = false, token = 0;
+const vehicles = new Map();
+
+const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [106.85, -6.22], zoom: 11 });
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+const km = (a, b) => {
+  const r = Math.PI / 180, x = (b[0]-a[0]) * r * Math.cos((a[1]+b[1]) * r / 2), y = (b[1]-a[1]) * r;
+  return Math.hypot(x, y) * 6371;
+};
+const length = c => c.reduce((s, p, i) => i ? s + km(c[i-1], p) : 0, 0);
+const draftCoords = () => legs.flatMap((l, i) => i ? l.coords.slice(1) : l.coords);
+const feature = (coords, color) => ({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: coords } });
+
+function redraw() {
+  const src = map.getSource('routes');
+  if (!src) return;
+  const f = save.lines.map(l => feature(l.coords, l.color));
+  if (draftCoords().length > 1) f.push(feature(draftCoords(), '#d1203f'));
+  src.setData({ type: 'FeatureCollection', features: f });
+}
+
+// Menempelkan satu ruas ke jalan (OSRM) atau rel (BRouter)
+let lastCall = 0;
+async function snap(a, b, kind) {
+  const wait = lastCall + 1100 - Date.now();
+  lastCall = Date.now() + Math.max(0, wait);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  const url = kind === 'bus'
+    ? `https://router.project-osrm.org/route/v1/driving/${a};${b}?overview=full&geometries=geojson`
+    : `https://brouter.de/brouter?lonlats=${a}|${b}&profile=rail&alternativeidx=0&format=geojson`;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw 0;
+    const j = await res.json();
+    const c = kind === 'bus' ? j.routes[0].geometry.coordinates : j.features[0].geometry.coordinates;
+    return { coords: c.map(p => [p[0], p[1]]), snapped: true };
+  } catch (e) {
+    return { coords: [a, b], snapped: false };
+  }
+}
+
+function refresh(note) {
+  const d = length(draftCoords());
+  $('bus').classList.toggle('on', mode === 'bus');
+  $('rail').classList.toggle('on', mode === 'rail');
+  $('undo').disabled = !points.length || busy;
+  $('cancel').disabled = !mode;
+  $('build').disabled = !legs.length || busy;
+  const loose = legs.filter(l => !l.snapped).length;
+  $('info').textContent = note || (!mode ? 'Pilih Bus atau Kereta, lalu ketuk peta untuk menaruh titik.'
+    : busy ? 'Mencari jalur…'
+    : `${points.length} titik • ${d.toFixed(1)} km • biaya ${rp(d * COST[mode])}` + (loose ? ` • ⚠️ ${loose} ruas garis lurus (jalur tidak ditemukan)` : ''));
+}
+
+function drawPins() {
+  pins.forEach(p => p.remove());
+  pins = points.map((pt, i) => {
+    const el = document.createElement('div'); el.className = 'pin';
+    const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(pt).addTo(map);
+    m.on('dragend', async () => {            // geser titik untuk membelokkan rute
+      if (busy) return drawPins();
+      const q = m.getLngLat(); points[i] = [q.lng, q.lat];
+      await rebuild([i - 1, i].filter(k => k >= 0 && k < points.length - 1));
+    });
+    return m;
+  });
+}
+
+async function rebuild(indexes) {
+  const mine = token; busy = true; refresh();
+  for (const k of indexes) {
+    const leg = await snap(points[k], points[k+1], mode);
+    if (mine !== token) return;
+    legs[k] = leg;
+  }
+  busy = false; drawPins(); redraw(); refresh();
+}
+
+async function addPoint(pt) {
+  if (!mode || busy) return;
+  points.push(pt); drawPins();
+  if (points.length > 1) await rebuild([points.length - 2]); else refresh();
+}
+
+function reset() { token++; busy = false; mode = null; points = []; legs = []; drawPins(); redraw(); refresh(); }
+function start(kind) { reset(); mode = kind; refresh(); }
+
+function buildLine() {
+  if (!legs.length || busy) return;
+  const coords = draftCoords(), d = length(coords), cost = d * COST[mode];
+  if (cost > save.money) return refresh('Kas tidak cukup untuk membangun lini ini.');
+  save.money -= cost;
+  const n = save.lines.reduce((m, l) => Math.max(m, l.id), 0) + 1;
+  save.lines.push({ id: n, kind: mode, coords, km: d, color: COLORS[(n-1) % COLORS.length], pos: 0, dir: 1, earned: 0 });
+  persist(); reset(); listLines();
+}
+
+function listLines() {
+  $('lines').innerHTML = '';
+  save.lines.forEach(l => {
+    const row = document.createElement('div'); row.className = 'line';
+    row.innerHTML = `<i class="dot" style="background:${l.color}"></i><span>${l.kind === 'bus' ? 'Bus' : 'Kereta'} ${l.id} • ${l.km.toFixed(1)} km • pendapatan ${rp(l.earned)}</span><button data-a="see">Lihat</button><button data-a="del">Hapus</button>`;
+    row.querySelector('[data-a=see]').onclick = () => {
+      const b = l.coords.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(l.coords[0], l.coords[0]));
+      map.fitBounds(b, { padding: 40 });
+    };
+    row.querySelector('[data-a=del]').onclick = () => {
+      if (!confirm('Hapus lini ini?')) return;
+      save.lines = save.lines.filter(x => x !== l);
+      vehicles.get(l.id)?.remove(); vehicles.delete(l.id);
+      persist(); redraw(); listLines();
+    };
+    $('lines').appendChild(row);
+  });
+}
+
+function pointAt(coords, dist) {
+  for (let i = 1; i < coords.length; i++) {
+    const s = km(coords[i-1], coords[i]);
+    if (dist <= s && s > 0) return coords[i-1].map((v, k) => v + (coords[i][k] - v) * dist / s);
+    dist -= s;
+  }
+  return coords[coords.length - 1];
+}
+
+// 1 detik nyata = 1 menit permainan
+let last = performance.now(), ui = 0;
+function tick(now) {
+  const minutes = Math.min(0.1, (now - last) / 1000); last = now;
+  save.minute += minutes;
+  save.lines.forEach(l => {
+    l.pos += l.dir * SPEED[l.kind] / 60 * minutes;
+    if (l.pos >= l.km || l.pos <= 0) {      // sampai ujung: terima tiket, putar balik
+      l.pos = Math.max(0, Math.min(l.km, l.pos)); l.dir *= -1;
+      const fare = l.km * (l.kind === 'bus' ? 40 * 700 : 600 * 900);
+      save.money += fare; l.earned += fare;
+    }
+    if (!vehicles.has(l.id)) {
+      const el = document.createElement('div'); el.className = 'veh'; el.style.background = l.color;
+      vehicles.set(l.id, new maplibregl.Marker({ element: el }).setLngLat(l.coords[0]).addTo(map));
+    }
+    vehicles.get(l.id).setLngLat(pointAt(l.coords, l.pos));
+  });
+  if (now - ui > 1000) {
+    ui = now; persist(); listLines();
+    const m = Math.floor(save.minute);
+    $('money').textContent = rp(save.money);
+    $('clock').textContent = `Hari ${Math.floor(m/1440)+1} • ${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+  }
+  requestAnimationFrame(tick);
+}
+
+CITIES.forEach(([name, lng, lat], i) => {
+  $('city').add(new Option(name, i));
+  const el = document.createElement('div'); el.className = 'term'; el.title = name;
+  new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).setPopup(new maplibregl.Popup().setText('Terminal / stasiun ' + name)).addTo(map);
+});
+$('city').onchange = e => { const c = CITIES[e.target.value]; map.flyTo({ center: [c[1], c[2]], zoom: 12 }); };
+$('bus').onclick = () => start('bus');
+$('rail').onclick = () => start('rail');
+$('cancel').onclick = reset;
+$('build').onclick = buildLine;
+$('undo').onclick = () => { points.pop(); legs.length = Math.max(0, points.length - 1); drawPins(); redraw(); refresh(); };
+map.on('error', e => noteError(e.error && e.error.message));
+map.on('click', e => addPoint([e.lngLat.lng, e.lngLat.lat]));
+map.on('load', () => {
+  window.mapReady = true;
+  mapStatus('');
+  map.addSource('routes', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'casing', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8 } });
+  map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 5 } });
+  redraw();
+});
+refresh(); listLines(); requestAnimationFrame(tick);
+</script>
+</body></html>
